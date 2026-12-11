@@ -15,11 +15,11 @@ Tests cover:
 
 from __future__ import annotations
 
-from cleave.boundary_engine import generate_candidates_for_region
-from cleave.chunkers import chunk
+from cleave.chunking.boundaries import generate_candidates_for_region
+from cleave.chunking.chunkers import chunk
+from cleave.chunking.conversational import classify_conversational_elements
 from cleave.completeness import enrich_context_completeness, evaluate_context_completeness
-from cleave.conversational import classify_conversational_elements
-from cleave.evaluate import (
+from cleave.evaluation.scorecard import (
     boundary_coherence_score,
     chunk_size_variance,
     context_completeness_score,
@@ -28,7 +28,7 @@ from cleave.evaluate import (
     retrieval_evaluation,
 )
 from cleave.graph import ContextGraph
-from cleave.ingest_document import IngestResult
+from cleave.ingest.document import IngestResult
 from cleave.models import (
     ContentElement,
     Context,

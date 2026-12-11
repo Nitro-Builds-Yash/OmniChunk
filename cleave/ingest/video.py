@@ -27,10 +27,10 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from .config import settings
-from .http import request_with_retry
-from .ingest_document import IngestResult
-from .models import ContentElement, sha256_of
+from ..config import settings
+from ..http import request_with_retry
+from ..models import ContentElement, sha256_of
+from .document import IngestResult
 
 log = logging.getLogger(__name__)
 

@@ -1,6 +1,6 @@
 """Retrieval benchmark: does Cleave's chunking make answers easier to find?
 
-The Context Preservation Scorecard (``cleave.evaluate``) checks structure —
+The Context Preservation Scorecard (``cleave.evaluation.scorecard``) checks structure —
 captions kept, headers repeated. This module checks the outcome that structure
 is supposed to buy: given a question, does the top-k retrieved context contain
 everything needed to answer it?
@@ -19,7 +19,7 @@ Two arms are compared over the same ingested text:
 Both are retrieved with the same hybrid retriever (BM25, plus dense vectors
 when the model loads), so the only variable is the chunking.
 
-    uv run python -m cleave.eval_retrieval benchmarks/qa_fixtures.jsonl
+    uv run python -m cleave.evaluation.retrieval benchmarks/qa_fixtures.jsonl
 """
 
 from __future__ import annotations
@@ -32,9 +32,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import _accel
-from .models import _encoder, count_tokens
-from .web.search import RRF_K, tokenize
+from .. import _accel
+from ..models import _encoder, count_tokens
+from ..web.search import RRF_K, tokenize
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ def fixed_chunks_from_text(text: str) -> list[str]:
 
 def _flatten(path: Path) -> str:
     """The same ingested, cleaned text Cleave sees — so only chunking differs."""
-    from .ingest_document import ingest_document  # noqa: PLC0415
+    from ..ingest.document import ingest_document  # noqa: PLC0415
 
     ingest = ingest_document(path)
     return "\n\n".join(e.text for e in ingest.elements if e.text)
@@ -95,7 +95,7 @@ def rank(chunks: list[str], question: str, dense: bool) -> list[int]:
         if bm[i] > 0:
             fused[i] += 1 / (RRF_K + r)
     if dense:
-        from .semantic import embed  # noqa: PLC0415
+        from ..semantic import embed  # noqa: PLC0415
 
         vecs = embed(chunks)
         qv = embed([question])
@@ -129,7 +129,7 @@ def score_arm(chunks: list[str], items: list[QA], dense: bool) -> dict:
 
 
 def run(qa_path: Path, fixtures_dir: Path, dense: bool) -> dict:
-    from .api import chunk_file  # noqa: PLC0415
+    from ..api import chunk_file  # noqa: PLC0415
 
     items = load_qa(qa_path)
     by_file: dict[str, list[QA]] = defaultdict(list)

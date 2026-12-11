@@ -3,7 +3,7 @@
 import json
 from unittest.mock import MagicMock, patch
 
-from cleave.enrich_entities import enrich_entities_batch
+from cleave.enrich.entities import enrich_entities_batch
 from cleave.models import (
     ChunkingDecision,
     Context,
@@ -35,7 +35,7 @@ def test_enrich_entities_batch_with_mock_llm():
     mock_provider.name = "gemini"
     mock_provider.complete_json.return_value = (json.dumps(mock_llm_response), {})
 
-    with patch("cleave.enrich_entities.get_provider", return_value=mock_provider):
+    with patch("cleave.enrich.entities.get_provider", return_value=mock_provider):
         enriched = enrich_entities_batch([unit], max_enrich=5)
         assert len(enriched) == 1
         assert "AlphaFold" in enriched[0].entities

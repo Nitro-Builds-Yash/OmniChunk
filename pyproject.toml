@@ -55,7 +55,7 @@ markers = [
 
 [tool.coverage.run]
 source = ["cleave"]
-omit = ["cleave/evaluate.py"]
+omit = ["cleave/evaluation/scorecard.py"]
 
 [tool.coverage.report]
 exclude_lines = ['pragma: no cover', 'if __name__ == .__main__.:', '\.\.\.']
@@ -69,7 +69,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET", "PTH", "PL", "S", "
 ignore = [
     "PLR0913",  # many keyword args is the honest shape for the pipeline seams
     "PLR2004",  # magic values are the tuned constants this codebase documents in prose
-    "PLR0912",  # branch counts in ingest_document's Docling walk are inherent
+    "PLR0912",  # branch counts in ingest/document.py's Docling walk are inherent
     "PLR0915",
     "E501",     # line length is the formatter's job, not the linter's
     "RUF001",   # em dashes and › in prose are this codebase's house style
@@ -87,19 +87,19 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "benchmarks/*" = ["T20", "S311", "E731", "PLC0415"]
 "tests/*" = ["S101", "PLC0415", "T20", "S311"]  # seeded RNGs drive parity fuzzing
-"cleave/evaluate.py" = ["T20"]   # a CLI script legitimately prints its report
+"cleave/evaluation/scorecard.py" = ["T20"]   # a CLI script legitimately prints its report
 "cleave/cli.py" = ["PLC0415"]
-"run_app_ngrok.py" = ["T20", "S104", "S105", "S603", "S607", "PLW1510", "PLC0415", "SIM105", "S110"]
+"scripts/run_app_ngrok.py" = ["T20", "S104", "S105", "S603", "S607", "PLW1510", "PLC0415", "SIM105", "S110"]
 # FastAPI declares body/query params as call defaults: File(...), Form(...).
 "cleave/web/routes_api.py" = ["B008"]
 # The regex must contain the literal invisible characters it matches.
 "cleave/cleaning.py" = ["PLE2515"]
 # Lazy module-level singletons, each guarded or idempotent by design.
-"cleave/ingest_document.py" = ["PLW0603"]
+"cleave/ingest/document.py" = ["PLW0603"]
 "cleave/logging_setup.py" = ["PLW0603"]
 # _text_unit's arguments are the seam between strategy and unit assembly;
 # collapsing them into a params object would hide what each strategy supplies.
-"cleave/chunkers.py" = ["PLR0917"]
+"cleave/chunking/chunkers.py" = ["PLR0917"]
 # Module-level caches guarded by a lock: `global` is the mechanism, not a smell.
 "cleave/llm.py" = ["PLW0603"]
 "cleave/config.py" = ["PLW0603"]

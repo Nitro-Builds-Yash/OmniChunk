@@ -272,7 +272,7 @@ def test_cli_serve_refuses_public_bind_without_key():
 
 
 def test_retrieval_benchmark_cleave_beats_fixed(fixtures, tmp_path):
-    from cleave.eval_retrieval import run
+    from cleave.evaluation.retrieval import run
 
     qa = Path(__file__).resolve().parent.parent / "benchmarks" / "qa_fixtures.jsonl"
     report = run(qa, fixtures, dense=False)

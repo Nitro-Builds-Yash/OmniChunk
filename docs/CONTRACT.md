@@ -70,7 +70,7 @@ if your worker's output behaves the same way, it is done.
 
 ```bash
 uv run python -c "
-from cleave.ingest_contract import load_contract
+from cleave.ingest.contract import load_contract
 ing, units = load_contract('tests/fixtures/video_contract.json')
 print(len(ing.elements), 'elements imported')"
 ```

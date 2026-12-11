@@ -16,8 +16,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from .ingest_document import IngestResult
-from .models import (
+from ..models import (
     ELEMENT_KINDS,
     ChunkingDecision,
     ContentElement,
@@ -31,6 +30,7 @@ from .models import (
     count_tokens,
     sha256_of,
 )
+from .document import IngestResult
 
 log = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ def load_contract(path: str | Path) -> tuple[IngestResult | None, list[Knowledge
     if not elements:
         raise ValueError("contract file contains neither 'units' nor 'elements'")
 
-    from .cleaning import clean_elements  # noqa: PLC0415
+    from ..cleaning import clean_elements  # noqa: PLC0415
 
     report = clean_elements(elements)
     log.info(

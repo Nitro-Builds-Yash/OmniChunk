@@ -230,7 +230,7 @@ contract across every modality.
 ## Measuring it yourself
 
 ```bash
-uv run python -m cleave.evaluate tests/fixtures/executive_summary.pdf tests/fixtures/attention_paper.pdf
+uv run python -m cleave.evaluation.scorecard tests/fixtures/executive_summary.pdf tests/fixtures/attention_paper.pdf
 ```
 
 Writes `data/scorecard.json` and prints the comparison. Pass any documents you like. Four

@@ -6,6 +6,7 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 
 def is_port_in_use(port: int) -> bool:
@@ -32,6 +33,8 @@ def kill_port(port: int):
 
 def main():
     port = 8321
+    # Lives in scripts/; uvicorn imports `cleave.app` relative to the repo root.
+    os.chdir(Path(__file__).resolve().parent.parent)
 
     # A public tunnel without auth hands anyone with the URL your uploads and
     # your LLM quota. Refuse to start unless both secrets come from the env.

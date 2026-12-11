@@ -13,8 +13,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .markdown import table_markdown as _table_markdown
-from .models import ContentElement, count_tokens, sha256_of
+from ..markdown import table_markdown as _table_markdown
+from ..models import ContentElement, count_tokens, sha256_of
 
 log = logging.getLogger(__name__)
 
@@ -289,7 +289,7 @@ def ingest_document(path: str | Path) -> IngestResult:
     # Normalise before anything measures or splits: token counts, routing
     # signals and boundaries should all describe the text that will actually be
     # stored and embedded.
-    from .cleaning import clean_elements  # noqa: PLC0415
+    from ..cleaning import clean_elements  # noqa: PLC0415
 
     report = clean_elements(elements)
     elements = [e for e in elements if e.text or e.kind in ("figure", "table")]
@@ -323,7 +323,7 @@ def ingest_document(path: str | Path) -> IngestResult:
 
 
 def clean_text_value(text: str) -> str:
-    from .cleaning import clean_text  # noqa: PLC0415
+    from ..cleaning import clean_text  # noqa: PLC0415
 
     return clean_text(text)[0]
 

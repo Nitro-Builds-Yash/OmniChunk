@@ -15,10 +15,10 @@ from pathlib import Path
 
 import httpx
 
-from .config import settings
-from .http import request_with_retry
-from .ingest_document import IngestResult
-from .models import ContentElement, sha256_of
+from ..config import settings
+from ..http import request_with_retry
+from ..models import ContentElement, sha256_of
+from .document import IngestResult
 
 log = logging.getLogger(__name__)
 
@@ -120,7 +120,7 @@ def ingest_audio(path: str | Path) -> IngestResult:
             )
         )
 
-    from .cleaning import clean_elements  # noqa: PLC0415
+    from ..cleaning import clean_elements  # noqa: PLC0415
 
     report = clean_elements(elements)
     elements = [e for e in elements if e.text]

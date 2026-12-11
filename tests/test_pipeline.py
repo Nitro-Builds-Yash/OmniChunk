@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from cleave import http, pipeline
-from cleave.ingest_audio import STTUnavailable, ingest_audio
+from cleave.ingest.audio import STTUnavailable, ingest_audio
 from cleave.web import jobs as jobs_mod
 
 
@@ -153,7 +153,7 @@ def test_offline_fallback_allows_video_ingestion_when_workers_are_down(monkeypat
     from cleave import config
 
     config.reload()
-    from cleave.ingest_video import ingest_video
+    from cleave.ingest.video import ingest_video
 
     video = tmp_path / "IMG_8966 - Trim.mp4"
     video.write_bytes(b"video-bytes")

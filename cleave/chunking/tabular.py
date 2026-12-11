@@ -19,8 +19,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .markdown import body_rows, row_md
-from .models import count_tokens
+from ..markdown import body_rows, row_md
+from ..models import count_tokens
 
 log = logging.getLogger(__name__)
 

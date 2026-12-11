@@ -15,9 +15,11 @@ import re
 import pytest
 from conftest import FIXTURES
 
-from cleave.chunkers import chunk
+from cleave.chunking.chunkers import chunk
+from cleave.chunking.router import anaphora_rate, escalation_flags
+from cleave.chunking.tabular import profile_column, profile_table, render_group, row_groups
 from cleave.graph import ContextGraph
-from cleave.ingest_document import ingest_document
+from cleave.ingest.document import ingest_document
 from cleave.models import (
     ChunkingDecision,
     Context,
@@ -26,8 +28,6 @@ from cleave.models import (
     Provenance,
     RelationType,
 )
-from cleave.router import anaphora_rate, escalation_flags
-from cleave.tabular import profile_column, profile_table, render_group, row_groups
 
 
 def run(path: str) -> tuple[list[KnowledgeUnit], object]:
@@ -199,9 +199,9 @@ def test_orphan_text_is_flagged_but_situated_text_is_not():
 def _timed(tmp_path, payload) -> list[KnowledgeUnit]:
     import json
 
-    from cleave.chunkers import chunk as _chunk
+    from cleave.chunking.chunkers import chunk as _chunk
     from cleave.graph import ContextGraph as _Graph
-    from cleave.ingest_contract import load_contract
+    from cleave.ingest.contract import load_contract
 
     path = tmp_path / "payload.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
@@ -299,7 +299,7 @@ def test_contract_import_keeps_every_visual_summary(tmp_path):
 
 
 def test_contract_rejects_an_unknown_version(tmp_path):
-    from cleave.ingest_contract import load_contract
+    from cleave.ingest.contract import load_contract
 
     path = tmp_path / "bad.json"
     path.write_text(json.dumps({"contract": 99, "elements": []}), encoding="utf-8")
@@ -501,7 +501,7 @@ def make_fake_provider(seen_prompts: list[str] | None = None):
 def test_batching_sends_the_document_once_per_batch(monkeypatch):
     """The optimisation that matters: N flagged chunks must not mean N
     document re-sends."""
-    from cleave import enrich as enrich_mod
+    from cleave.enrich import selective as enrich_mod
     from cleave.usage import Ledger
 
     seen_prompts: list[str] = []
@@ -535,7 +535,7 @@ def test_batching_sends_the_document_once_per_batch(monkeypatch):
 
 def test_enrichment_cost_is_shared_across_the_batch(monkeypatch):
     """One batched call bills every unit it served, and only what it cost."""
-    from cleave import enrich as enrich_mod
+    from cleave.enrich import selective as enrich_mod
     from cleave.usage import Ledger
 
     units = [
@@ -564,7 +564,7 @@ def test_enrichment_cost_is_shared_across_the_batch(monkeypatch):
 
 
 def test_no_provider_means_no_calls_and_no_cost(monkeypatch):
-    from cleave import enrich as enrich_mod
+    from cleave.enrich import selective as enrich_mod
     from cleave.llm import NoneProvider
     from cleave.usage import Ledger
 
@@ -681,7 +681,7 @@ def test_units_serialize_with_embed_text(sales):
 def test_a_local_model_records_tier_one_not_tier_two(monkeypatch):
     """Context.tier documents '1 local model · 2 LLM'. Enrichment used to write
     2 unconditionally, so tier 1 never existed and the scale read as binary."""
-    from cleave import enrich as enrich_mod
+    from cleave.enrich import selective as enrich_mod
     from cleave.usage import Ledger
 
     class LocalProvider:
@@ -718,7 +718,7 @@ def test_a_local_model_records_tier_one_not_tier_two(monkeypatch):
 
 def test_enrichment_failures_are_reported_not_swallowed(monkeypatch):
     """A rate limit used to leave chunks quietly unenriched with nothing said."""
-    from cleave import enrich as enrich_mod
+    from cleave.enrich import selective as enrich_mod
     from cleave.usage import Ledger
 
     class FailingProvider:

@@ -2,7 +2,7 @@
 # `docker compose --profile infra up` adds the optional backing services.
 # Qdrant is synced after every job when reachable; MinIO, Redpanda and Neo4j
 # have adapters under cleave/storage and cleave/events that the pipeline does
-# not call yet (see ARCHITECTURE.md, "Experimental adapters").
+# not call yet (see docs/ARCHITECTURE.md, "Experimental adapters").
 #
 # Secrets come from .env (see .env.example); nothing below has a default
 # password, and every port binds to loopback only.

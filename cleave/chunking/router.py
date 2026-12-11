@@ -12,9 +12,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .boundary_engine import choose_universal_cut
-from .graph import ContextGraph
-from .models import ContentElement, Profile, count_tokens
+from ..graph import ContextGraph
+from ..models import ContentElement, Profile, count_tokens
+from .boundaries import choose_universal_cut
 
 log = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ def _route(p: Profile) -> tuple[str, str]:
         "no usable hierarchy"
     )
     try:
-        from .semantic import available  # noqa: PLC0415
+        from ..semantic import available  # noqa: PLC0415
 
         if available():
             return "semantic", base_reason + ", grouping by embedding topic drift"

@@ -17,23 +17,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cleave.boundary_engine import generate_candidates_for_region
-from cleave.chunkers import _temporal_units, chunk
-from cleave.chunkers_multimodal import chunk_multimodal_stream
+from cleave.chunking.boundaries import generate_candidates_for_region
+from cleave.chunking.chunkers import _temporal_units, chunk
+from cleave.chunking.multimodal import chunk_multimodal_stream
+from cleave.chunking.video_boundary import (
+    fusion_confidence,
+    propagate_context,
+    select_event_windows,
+)
 from cleave.config import reload
 from cleave.graph import ContextGraph
-from cleave.ingest_document import IngestResult
-from cleave.ingest_video import _synthetic_fallback
+from cleave.ingest.document import IngestResult
+from cleave.ingest.video import _synthetic_fallback
 from cleave.models import (
     ContentElement,
     KnowledgeUnitType,
     Modality,
     Provenance,
-)
-from cleave.video_boundary import (
-    fusion_confidence,
-    propagate_context,
-    select_event_windows,
 )
 
 # ── helpers ──────────────────────────────────────────────────────────────────

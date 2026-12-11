@@ -11,9 +11,9 @@ need AI enrichment — so intelligence is spent only where it changes the answer
 
 *The word "cleave" means both to split apart and to cling together. That is the product.*
 
-📖 **[User Guide](USER_GUIDE.md)** — run it, and read what it shows you ·
-🏗 **[Architecture](ARCHITECTURE.md)** — how it works inside ·
-🔌 **[Contract](CONTRACT.md)** — plug in another modality
+📖 **[User Guide](docs/USER_GUIDE.md)** — run it, and read what it shows you ·
+🏗 **[Architecture](docs/ARCHITECTURE.md)** — how it works inside ·
+🔌 **[Contract](docs/CONTRACT.md)** — plug in another modality
 
 ---
 
@@ -156,7 +156,7 @@ Bearer`, or as the HTTP Basic password, so browsers get a login prompt). Job
 submissions are rate-limited per client (`CLEAVE_RATE_LIMIT_PER_MIN`), at most
 `CLEAVE_MAX_CONCURRENT_JOBS` run at once, and job state lives in
 `data/jobs.sqlite3` — jobs interrupted by a restart come back as retryable
-errors (`POST /api/jobs/{id}/retry`). `run_app_ngrok.py` refuses to open a
+errors (`POST /api/jobs/{id}/retry`). `scripts/run_app_ngrok.py` refuses to open a
 tunnel unless both `NGROK_AUTHTOKEN` and `CLEAVE_API_KEY` are set.
 
 Upload a PDF/DOCX/MD, a CSV/XLSX, or an audio file (the latter needs the STT worker, see
@@ -169,7 +169,7 @@ cd ~/PycharmProjects/STT && .venv/bin/python -m uvicorn --factory stt.server.app
 ## Measure it
 
 ```bash
-uv run python -m cleave.evaluate tests/fixtures/executive_summary.pdf tests/fixtures/attention_paper.pdf
+uv run python -m cleave.evaluation.scorecard tests/fixtures/executive_summary.pdf tests/fixtures/attention_paper.pdf
 ```
 
 ### Retrieval benchmark
@@ -210,40 +210,37 @@ no number in the UI is hand-written.
 - **No LLM in the core pipeline.** The document path is fully deterministic (tier 0);
   enrichment is opt-in and per-chunk, guided by measured signals — not applied uniformly
   the way contextual-retrieval implementations usually are.
-- **One contract, many modalities.** `cleave/models.py` + [CONTRACT.md](CONTRACT.md)
+- **One contract, many modalities.** `cleave/models.py` + [CONTRACT.md](docs/CONTRACT.md)
   define the knowledge unit and element formats; the video pipeline (separate repository)
   plugs in by emitting the same shapes.
 
 ## Repository map
 
-| Path | What lives there |
-|---|---|
-| `cleave/models.py` | The frozen data contract (elements, units, receipts) |
-| `cleave/api.py`, `cleave/cli.py` | Library entry points (`chunk_file`) and the `cleave` command |
-| `cleave/eval_retrieval.py` | Retrieval recall/MRR benchmark vs the fixed-size baseline |
-| `cleave/web/search.py` | Hybrid BM25 + dense retrieval, RRF, re-rank, graph expansion |
-| `cleave/web/security.py` | API-key auth and job-submission rate limiting |
-| `cleave/_accel.py` | Text hot paths: Rust (`cleave_core`) when built, identical pure-Python fallback |
-| `rust/cleave_core/` | PyO3 extension: tokenizer, BM25, token counting, MinHash near-duplicates |
-| `benchmarks/` | Retrieval QA set and the Python-vs-Rust speed benchmark |
-| `cleave/storage/`, `cleave/events/` | Adapters: Qdrant is synced after each job; MinIO, Neo4j and Redpanda are **experimental** and not called by the pipeline yet |
-| `cleave/ingest_document.py` | Docling → content elements |
-| `cleave/graph.py` | Context graph: captions, references, hierarchy, evidence |
-| `cleave/router.py` | Profiler, routing cascade, veto-aware cut selection, escalation flags |
-| `cleave/chunkers.py` | Structural / atomic / tabular / semantic / temporal strategies + unit assembly |
-| `cleave/tabular.py` | Column type inference, schema cards, header-repeating row groups |
-| `cleave/evaluate.py` | Fixed-size baseline + Context Preservation Scorecard |
-| `cleave/app.py` | Composition root: builds the FastAPI app, mounts static, registers routers |
-| `cleave/web/` | HTTP layer: job registry, upload safety, page and API routes, search |
-| `cleave/pipeline.py` | Job orchestration (ingest → graph → chunk → enrich → artifacts) |
-| `cleave/config.py` | Every environment variable, loaded from `.env` and validated once |
-| `cleave/http.py` | One pooled HTTP client and one retry policy for every outbound call |
-| `cleave/markdown.py` | Markdown table rendering shared by ingest, cleaning and chunking |
-| `cleave/logging_setup.py` | Log format and per-job correlation, installed at startup |
-| `cleave/ingest_audio.py` | Audio via the local STT worker |
-| `cleave/ingest_contract.py` | Import from an external modality worker |
-| `cleave/enrich.py`, `cleave/llm.py` | Selective LLM enrichment |
-| `cleave/semantic.py` | Embedding topic-drift boundaries for flat prose |
-| `tests/test_cleave.py` | Asserts the promises: captions never severed, headers always repeated |
-| `tests/test_web.py` | Upload/artifact route safety, including path-traversal regressions |
-| `tests/test_http.py`, `tests/test_config.py`, `tests/test_llm.py` | Retry policy, settings validation, provider selection |
+```
+OmniChunk/
+├── cleave/                    the Python package
+│   ├── models.py              frozen data contract: elements, units, receipts
+│   ├── pipeline.py            job orchestration: ingest → graph → chunk → enrich → artifacts
+│   ├── graph.py               context graph: captions, references, hierarchy, evidence
+│   ├── cleaning.py            text normalisation before chunking
+│   ├── semantic.py            shared embedder, topic-drift boundaries, re-ranker
+│   ├── _accel.py              text hot paths: Rust when built, identical Python fallback
+│   ├── api.py · cli.py        `chunk_file()` and the `cleave` command
+│   ├── app.py                 FastAPI composition root
+│   ├── config.py · http.py · llm.py · usage.py · logging_setup.py · markdown.py
+│   ├── ingest/                document (Docling), audio, video, external contract
+│   ├── chunking/              router, strategies, tabular, conversational, multimodal, boundaries
+│   ├── enrich/                selective LLM context, entity extraction
+│   ├── evaluation/            context-preservation scorecard, retrieval benchmark
+│   ├── web/                   jobs, uploads, routes, hybrid search, auth and rate limits
+│   ├── storage/ · events/     Qdrant (live); MinIO, Neo4j, Redpanda (experimental)
+│   ├── workers/               modality worker wrappers
+│   └── templates/ · static/   UI
+├── rust/cleave_core/          optional PyO3 extension (tokenizer, BM25, MinHash)
+├── tests/                     pytest suite and fixtures
+├── benchmarks/                retrieval QA set, Python-vs-Rust speed benchmark
+├── docs/                      user guide, architecture, worker contract, problem statement
+├── scripts/                   ngrok launcher (Windows .bat + Python)
+├── data/                      runtime output; only the published scorecard.json is tracked
+└── Dockerfile · docker-compose.yml · pyproject.toml
+```

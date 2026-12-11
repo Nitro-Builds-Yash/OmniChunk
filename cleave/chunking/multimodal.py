@@ -37,9 +37,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
-from .conversational import classify_conversational_elements
-from .graph import ContextGraph
-from .models import (
+from ..graph import ContextGraph
+from ..models import (
     ChunkingDecision,
     ContentElement,
     Context,
@@ -50,6 +49,7 @@ from .models import (
     Temporal,
     count_tokens,
 )
+from .conversational import classify_conversational_elements
 from .video_boundary import fusion_confidence, propagate_context, select_event_windows
 
 log = logging.getLogger(__name__)

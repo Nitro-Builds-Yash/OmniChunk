@@ -9,12 +9,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from .completeness import enrich_context_completeness
-from .conversational import classify_conversational_elements
-from .graph import ContextGraph
-from .ingest_document import IngestResult
-from .markdown import body_rows, header_md, row_md
-from .models import (
+from ..completeness import enrich_context_completeness
+from ..graph import ContextGraph
+from ..ingest.document import IngestResult
+from ..markdown import body_rows, header_md, row_md
+from ..models import (
     ChunkingDecision,
     ContentElement,
     Context,
@@ -28,6 +27,7 @@ from .models import (
     Temporal,
     count_tokens,
 )
+from .conversational import classify_conversational_elements
 from .router import (
     MAX_TOKENS,
     TARGET_TOKENS,
@@ -98,7 +98,7 @@ def chunk(ingest: IngestResult, graph: ContextGraph) -> tuple[list[KnowledgeUnit
         )
     elif profile.route == "temporal":
         if any(e.kind in ("visual_event", "slide") for e in stream):
-            from .chunkers_multimodal import chunk_multimodal_stream  # noqa: PLC0415
+            from .multimodal import chunk_multimodal_stream  # noqa: PLC0415
 
             text_units = chunk_multimodal_stream(
                 stream, graph, new_unit_id, base_provenance, ingest.title
@@ -311,7 +311,7 @@ def _packed_units(stream, graph, new_unit_id, base_provenance, title, profile, s
     drift picks the groups first (strategy upgrades to 'semantic')."""
     reason = ""
     try:
-        from .semantic import semantic_groups  # noqa: PLC0415
+        from ..semantic import semantic_groups  # noqa: PLC0415
 
         groups = semantic_groups(stream)
         if groups is None:

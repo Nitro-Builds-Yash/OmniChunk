@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ..config import settings
 from ..http import request_with_retry
-from ..ingest_document import IngestResult
+from ..ingest.document import IngestResult
 from ..models import ContentElement, sha256_of
 
 log = logging.getLogger(__name__)
@@ -187,7 +187,7 @@ def process_video_file(path: str | Path) -> IngestResult:
     # First check if external video service or Gemini is reachable
     if not cfg.gemini_api_key:
         warnings.append("Gemini API key missing; falling back to standard video ingestion.")
-        from ..ingest_video import ingest_video
+        from ..ingest.video import ingest_video
 
         return ingest_video(path)
 
@@ -196,7 +196,7 @@ def process_video_file(path: str | Path) -> IngestResult:
         # Cap direct payload size to 20MB for inline; larger files can use standard audio/video worker
         if len(raw_bytes) > 20 * 1024 * 1024:
             log.info("Video file %s > 20MB; routing to dedicated video pipeline", path.name)
-            from ..ingest_video import ingest_video
+            from ..ingest.video import ingest_video
 
             return ingest_video(path)
 
@@ -293,7 +293,7 @@ def process_video_file(path: str | Path) -> IngestResult:
         warnings.append(f"Gemini video analysis failed: {exc}")
 
     # Fallback to standard video ingestion
-    from ..ingest_video import ingest_video
+    from ..ingest.video import ingest_video
 
     res = ingest_video(path)
     res.warnings.extend(warnings)

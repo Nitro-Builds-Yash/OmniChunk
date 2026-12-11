@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 import logging
 
-from .llm import get_provider
-from .models import KnowledgeUnit
+from ..llm import get_provider
+from ..models import KnowledgeUnit
 
 log = logging.getLogger(__name__)
 

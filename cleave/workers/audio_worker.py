@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..ingest_audio import ingest_audio
-from ..ingest_document import IngestResult
+from ..ingest.audio import ingest_audio
+from ..ingest.document import IngestResult
 
 
 def process_audio_file(path: str | Path) -> IngestResult:

@@ -1,7 +1,7 @@
 """Video-specific boundary logic for the Universal Boundary Decision Engine.
 
-This module encapsulates video boundary scoring so that boundary_engine.py
-stays modality-agnostic and chunkers_multimodal.py stays thin.
+This module encapsulates video boundary scoring so that boundaries.py
+stays modality-agnostic and multimodal.py stays thin.
 
 Key concepts
 ____________
@@ -32,9 +32,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from .boundary_engine import generate_candidates_for_region, score_candidate
-from .graph import ContextGraph
-from .models import BoundaryCandidate, ContentElement, KnowledgeUnit, Modality, count_tokens
+from ..graph import ContextGraph
+from ..models import BoundaryCandidate, ContentElement, KnowledgeUnit, Modality, count_tokens
+from .boundaries import generate_candidates_for_region, score_candidate
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ def _compute_semantic_shifts(elements: list[ContentElement]) -> dict[int, float]
     if len(elements) < 2:
         return {}
     try:
-        from .semantic import embed  # noqa: PLC0415 -- lazy, model is cached there
+        from ..semantic import embed  # noqa: PLC0415 -- lazy, model is cached there
     except ImportError:
         return {}
 
@@ -100,7 +100,7 @@ def score_video_candidates(
     Calls the universal generate_candidates_for_region() and then enriches each
     candidate with:
     - semantic_shift: pre-computed MiniLM shift score for speech pairs
-    - Shot vs scene disambiguation is handled in boundary_engine via meta["visual_change_type"]
+    - Shot vs scene disambiguation is handled in boundaries.py via meta["visual_change_type"]
 
     The enriched candidates are ready to pass directly to score_candidate().
     """
@@ -117,7 +117,7 @@ def score_video_candidates(
         if idx is None:
             continue
 
-        # Inject pre-computed semantic shift -- boundary_engine score_candidate()
+        # Inject pre-computed semantic shift -- boundaries.score_candidate()
         # already reads signals["semantic_shift"] in the weighted sum.
         if idx in semantic_shifts:
             cand.signals["semantic_shift"] = semantic_shifts[idx]
@@ -165,7 +165,7 @@ def select_event_windows(
 
     If no candidates score above threshold the whole stream is returned as one window.
     """
-    from .config import settings  # noqa: PLC0415
+    from ..config import settings  # noqa: PLC0415
 
     cfg = settings()
     threshold = cfg.speaker_boundary_threshold

@@ -21,10 +21,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .chunkers import chunk
-from .graph import ContextGraph
-from .ingest_document import IngestResult, ingest_document
-from .models import _encoder
+from ..chunking.chunkers import chunk
+from ..graph import ContextGraph
+from ..ingest.document import IngestResult, ingest_document
+from ..models import _encoder
 
 log = logging.getLogger(__name__)
 
@@ -441,7 +441,7 @@ def main(paths: list[str]) -> dict:
         "cleave": cleave.to_dict(),
         "retrieval_benchmark": benchmark,
     }
-    out = Path(__file__).resolve().parent.parent / "data" / "scorecard.json"
+    out = Path(__file__).resolve().parents[2] / "data" / "scorecard.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1))
     log.info("scorecard written to %s", out)
@@ -449,7 +449,7 @@ def main(paths: list[str]) -> dict:
 
 
 if __name__ == "__main__":
-    from .logging_setup import configure_logging
+    from ..logging_setup import configure_logging
 
     configure_logging()
     args = sys.argv[1:] or [

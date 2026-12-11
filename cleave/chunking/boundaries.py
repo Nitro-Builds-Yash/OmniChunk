@@ -13,9 +13,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .config import settings
-from .graph import ContextGraph
-from .models import (
+from ..config import settings
+from ..graph import ContextGraph
+from ..models import (
     BoundaryCandidate,
     ContentElement,
     Modality,

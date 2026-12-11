@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..ingest_document import IngestResult, ingest_document
+from ..ingest.document import IngestResult, ingest_document
 
 
 def process_document_file(path: str | Path) -> IngestResult:

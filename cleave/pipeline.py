@@ -106,7 +106,7 @@ def run_job(job_id: str, input_paths: list[Path]) -> None:
         # Cross-chunk Entity and Topic Enrichment via Gemini
         if job.use_llm and all_units:
             try:
-                from .enrich_entities import enrich_entities_batch  # noqa: PLC0415
+                from .enrich.entities import enrich_entities_batch  # noqa: PLC0415
 
                 enrich_entities_batch(all_units, max_enrich=15)
             except Exception as exc:
@@ -208,7 +208,7 @@ def _process_file(job: Job, input_path: Path, *, prefix: str, ledger, progress) 
     progress(0.0, f"understanding {filename}…")
 
     if suffix == ".json":
-        from .ingest_contract import load_contract  # noqa: PLC0415
+        from .ingest.contract import load_contract  # noqa: PLC0415
 
         progress(0.1, f"importing contract payload… ({filename})")
         imported, ready_units = load_contract(input_path)
@@ -234,7 +234,7 @@ def _process_file(job: Job, input_path: Path, *, prefix: str, ledger, progress) 
             raise ValueError(f"{filename} contained neither units nor elements")
         ingest = imported
     elif suffix in AUDIO_EXTS:
-        from .ingest_audio import ingest_audio  # noqa: PLC0415
+        from .ingest.audio import ingest_audio  # noqa: PLC0415
 
         progress(0.1, f"transcribing (STT worker)… ({filename})")
         ingest = ingest_audio(input_path)
@@ -249,7 +249,7 @@ def _process_file(job: Job, input_path: Path, *, prefix: str, ledger, progress) 
         progress(0.1, f"processing image (Gemini vision worker)… ({filename})")
         ingest = process_image_file(input_path)
     else:
-        from .ingest_document import ingest_document  # noqa: PLC0415
+        from .ingest.document import ingest_document  # noqa: PLC0415
 
         progress(0.1, f"parsing structure (Docling)… ({filename})")
         ingest = ingest_document(input_path)
@@ -258,7 +258,7 @@ def _process_file(job: Job, input_path: Path, *, prefix: str, ledger, progress) 
         _prefix_element(e, prefix)
 
     progress(0.5, f"{len(ingest.elements)} elements — building context graph… ({filename})")
-    from .chunkers import chunk  # noqa: PLC0415
+    from .chunking.chunkers import chunk  # noqa: PLC0415
     from .graph import ContextGraph  # noqa: PLC0415
 
     graph = ContextGraph(ingest.elements)
@@ -270,7 +270,7 @@ def _process_file(job: Job, input_path: Path, *, prefix: str, ledger, progress) 
     enrichment: dict | None = None
     flagged_n = sum(1 for u in units if u.decision.escalation_flags)
     if flagged_n:
-        from .enrich import enrich  # noqa: PLC0415
+        from .enrich.selective import enrich  # noqa: PLC0415
 
         progress(
             0.7,

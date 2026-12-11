@@ -55,14 +55,14 @@ def _cmd_serve(args: argparse.Namespace) -> int:
 
 
 def _cmd_eval(args: argparse.Namespace) -> int:
-    from .evaluate import main as eval_main
+    from .evaluation.scorecard import main as eval_main
 
     eval_main([str(p) for p in args.files])
     return 0
 
 
 def _cmd_eval_retrieval(rest: list[str]) -> int:
-    from .eval_retrieval import main as er_main
+    from .evaluation.retrieval import main as er_main
 
     er_main(rest)
     return 0

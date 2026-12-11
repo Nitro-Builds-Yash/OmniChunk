@@ -46,7 +46,7 @@ splitting." It is *structure preservation* plus *targeted enrichment*.
                                         │  dispatch on extension
       ┌─────────────────────────────────┼──────────────────────────────┐
       ▼                                 ▼                              ▼
- ingest_document.py              ingest_audio.py              ingest_contract.py
+ ingest/document.py              ingest/audio.py              ingest/contract.py
  Docling → typed tree            HTTP → STT worker            external worker payload
       └─────────────────────────────────┼──────────────────────────────┘
                                         ▼
@@ -58,13 +58,13 @@ splitting." It is *structure preservation* plus *targeted enrichment*.
                     graph.py  ──  ContextGraph (networkx)
                     hierarchy · captions · references · reading order
                                         ▼
-                    router.py ──  build_profile()  → cheap deterministic signals
+                    chunking/router.py ──  build_profile()  → cheap deterministic signals
                                   _route()         → strategy for this input
                                         ▼
-                    chunkers.py ── strategy dispatch + choose_cut() vetoes
+                    chunking/chunkers.py ── strategy dispatch + choose_cut() vetoes
                     atomic │ structural │ tabular │ semantic │ temporal
                                         ▼
-                    enrich.py ──  escalation flags → LLM, only where flagged
+                    enrich/selective.py ──  escalation flags → LLM, only where flagged
                                         ▼
                           list[KnowledgeUnit]
                                         ▼
@@ -75,7 +75,7 @@ splitting." It is *structure preservation* plus *targeted enrichment*.
 
 ## 3. Layers
 
-### 3.1 Ingestion — `ingest_document.py`, `ingest_audio.py`, `ingest_contract.py`
+### 3.1 Ingestion — `ingest/document.py`, `ingest/audio.py`, `ingest/contract.py`
 
 Each modality has one job: produce `ContentElement`s. Nothing downstream knows or cares
 where they came from, which is what lets a separately-built video pipeline join later
@@ -187,7 +187,7 @@ Queries the rest of the system needs: `heading_path()` (ancestry, ordered), `cap
 element, stopping at a heading, which is often the only sentence that says what a table is
 *for*.
 
-### 3.5 Profiling and routing — `router.py`
+### 3.5 Profiling and routing — `chunking/router.py`
 
 Signals are deterministic and take milliseconds. No model runs before the routing decision.
 
@@ -217,7 +217,7 @@ Note what is *not* a routing signal: topic drift. It lives inside the semantic c
 boundary-finder. Using it to choose a strategy would mean paying for embeddings before
 knowing whether they are needed.
 
-### 3.6 Chunking — `chunkers.py`, `tabular.py`, `semantic.py`
+### 3.6 Chunking — `chunking/chunkers.py`, `chunking/tabular.py`, `semantic.py`
 
 **Atomic** (floats inside prose). A table or figure plus its caption is one unit, always.
 Over budget, a table splits by rows with its header repeated on every part.
@@ -283,7 +283,7 @@ trap worth recording: reasoning models such as qwen3 emit the schema-constrained
 inside their *thinking* block and leave `response` empty, so the provider sends
 `think: false` and falls back to reading `thinking` for builds that ignore it.
 
-### 3.8 Selective enrichment — `enrich.py`
+### 3.8 Selective enrichment — `enrich/selective.py`
 
 Flags are computed deterministically after chunking. A unit is a candidate if **any** hold:
 
@@ -423,7 +423,7 @@ you refuse to do."
 
 ---
 
-## 5. Evaluation — `evaluate.py`
+## 5. Evaluation — `evaluation/scorecard.py`
 
 The **Context Preservation Scorecard** compares a fixed 512-token/64-overlap baseline
 against Cleave on four deterministic measures, each `preserved / total`:

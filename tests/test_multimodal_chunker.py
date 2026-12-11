@@ -1,6 +1,6 @@
 """Tests for late-fusion multimodal chunking."""
 
-from cleave.chunkers_multimodal import chunk_multimodal_stream
+from cleave.chunking.multimodal import chunk_multimodal_stream
 from cleave.graph import ContextGraph
 from cleave.models import (
     ContentElement,

@@ -7,8 +7,15 @@ rests on would be wrong in a way no chunking test would notice.
 
 from __future__ import annotations
 
-from cleave.evaluate import FIXED_OVERLAP, FIXED_TOKENS, ArmScore, Tally, fixed_chunks, norm
-from cleave.ingest_document import IngestResult
+from cleave.evaluation.scorecard import (
+    FIXED_OVERLAP,
+    FIXED_TOKENS,
+    ArmScore,
+    Tally,
+    fixed_chunks,
+    norm,
+)
+from cleave.ingest.document import IngestResult
 from cleave.models import ContentElement, _encoder
 
 

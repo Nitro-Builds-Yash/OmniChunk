@@ -10,7 +10,7 @@ import logging
 import re
 from typing import Any
 
-from .models import ContentElement, KnowledgeUnitType
+from ..models import ContentElement, KnowledgeUnitType
 
 log = logging.getLogger(__name__)
 
