@@ -43,21 +43,21 @@ def classify_conversational_elements(
     text = " ".join(e.text for e in elements)
     speakers = list(dict.fromkeys(e.speaker for e in elements if e.speaker))
 
-    # 1. Action item detection
+    # Action item detection
     if any(rx.search(text) for rx in _ACTION_PATTERNS):
         return KnowledgeUnitType.ACTION_ITEM.value, {
             "participants": speakers,
             "has_action_item": True,
         }
 
-    # 2. Decision detection
+    # Decision detection
     if any(rx.search(text) for rx in _DECISION_PATTERNS):
         return KnowledgeUnitType.DECISION.value, {
             "participants": speakers,
             "has_decision": True,
         }
 
-    # 3. Question-Answer pairing
+    # Question-Answer pairing
     has_question = (
         any(any(rx.search(e.text) for rx in _QUESTION_PATTERNS) for e in elements[:-1])
         if len(elements) > 1
@@ -69,14 +69,14 @@ def classify_conversational_elements(
             "conversational_shape": "Q&A",
         }
 
-    # 4. Multi-party discussion
+    # Multi-party discussion
     if len(speakers) > 1:
         return KnowledgeUnitType.DISCUSSION.value, {
             "participants": speakers,
             "turn_count": len(elements),
         }
 
-    # 5. Single speaker turn
+    # Single speaker turn
     if speakers:
         return KnowledgeUnitType.SPEAKER_TURN.value, {
             "speaker": speakers[0],

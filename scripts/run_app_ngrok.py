@@ -54,13 +54,13 @@ def main():
         )
         return
 
-    # 1. Free the port if occupied
+    # Free the port if occupied
     if is_port_in_use(port):
         print(f"Port {port} is in use, freeing it...")
         kill_port(port)
         time.sleep(2)
 
-    # 2. Start the FastAPI server in a new window
+    # Start the FastAPI server in a new window
     print(f"Starting Cleave server on port {port}...")
     server = subprocess.Popen(
         [
@@ -76,7 +76,7 @@ def main():
         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
     )
 
-    # 3. Wait for server to be ready
+    # Wait for server to be ready
     print("Waiting for server to start...")
     for _ in range(15):
         if is_port_in_use(port):
@@ -89,7 +89,7 @@ def main():
 
     print(f"Server is running on http://localhost:{port}")
 
-    # 4. Connect ngrok
+    # Connect ngrok
     try:
         try:
             from pyngrok import conf, ngrok

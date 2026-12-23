@@ -50,7 +50,7 @@ class EventProducer:
         """Publish event to topic. Falls back to local in-memory listeners."""
         payload = asdict(event)
 
-        # 1. Attempt Redpanda/Kafka REST proxy if available
+        # Attempt Redpanda/Kafka REST proxy if available
         if self.is_available():
             try:
                 r = client().post(
@@ -65,7 +65,7 @@ class EventProducer:
             except Exception as exc:
                 log.debug("Kafka publish failed (%s); using in-memory subscribers", exc)
 
-        # 2. In-memory dispatch
+        # In-memory dispatch
         handlers = self._local_subscribers.get(topic, [])
         for h in handlers:
             try:

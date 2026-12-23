@@ -51,7 +51,7 @@ def workbook():
     return run(f"{FIXTURES}/people_ops.xlsx")
 
 
-# ───────── routing ─────────
+# Routing
 
 
 @pytest.mark.slow
@@ -83,7 +83,7 @@ def test_route_reason_cites_the_signals_that_drove_it(paper, sales):
     assert f"{sales_p.row_count:,}" in sales_p.route_reason
 
 
-# ───────── the core promise: cuts never sever relationships ─────────
+# The core promise: cuts never sever relationships
 
 
 @pytest.mark.slow
@@ -132,7 +132,7 @@ def test_row_groups_never_split_a_row(sales):
         assert len(widths) <= 1, f"{u.id} contains a truncated row"
 
 
-# ───────── explainability ─────────
+# Explainability
 
 
 @pytest.mark.slow
@@ -171,7 +171,7 @@ def test_schema_card_links_to_every_row_group(sales):
     assert described == groups
 
 
-# ───────── selectivity: AI is spent, not sprayed ─────────
+# Selectivity: AI is spent, not sprayed
 
 
 @pytest.mark.slow
@@ -193,7 +193,7 @@ def test_orphan_text_is_flagged_but_situated_text_is_not():
     assert not escalation_flags("Some situated text.", ["3. Results"], "structural")
 
 
-# ───────── temporal + contract import ─────────
+# Temporal + contract import
 
 
 def _timed(tmp_path, payload) -> list[KnowledgeUnit]:
@@ -307,7 +307,7 @@ def test_contract_rejects_an_unknown_version(tmp_path):
         load_contract(path)
 
 
-# ───────── cleaning ─────────
+# Cleaning
 
 
 def test_citation_markers_are_removed():
@@ -414,7 +414,7 @@ def test_cleaning_report_is_recorded():
     assert ing.cleaning["chars_removed"] > 0
 
 
-# ───────── usage accounting ─────────
+# Usage accounting
 
 
 def test_cost_follows_published_rates():
@@ -587,7 +587,7 @@ def test_no_provider_means_no_calls_and_no_cost(monkeypatch):
     assert units[0].context.situating_summary is None  # still a valid unit
 
 
-# ───────── column profiling ─────────
+# Column profiling
 
 
 @pytest.mark.parametrize(
@@ -636,7 +636,7 @@ def test_table_profile_counts_body_rows_only():
     assert prof.row_count == 2 and prof.column_count == 2 and prof.sheet == "S"
 
 
-# ───────── graph ─────────
+# Graph
 
 
 @pytest.mark.slow

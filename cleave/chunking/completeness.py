@@ -55,7 +55,7 @@ def evaluate_context_completeness(
 
     content = unit.content
 
-    # 1. Document / Heading hierarchy context
+    # Document / Heading hierarchy context
     if unit.modality in (Modality.DOCUMENT, Modality.TEXT):
         total_checks += 1
         if unit.context.heading_path:
@@ -66,7 +66,7 @@ def evaluate_context_completeness(
         else:
             passed_checks += 1
 
-    # 2. Tabular schema context
+    # Tabular schema context
     if unit.metadata.get("element_kind") == "row_group":
         total_checks += 1
         has_schema_rel = any(
@@ -79,7 +79,7 @@ def evaluate_context_completeness(
         else:
             missing.append("missing dataset schema card or column headers")
 
-    # 3. Float & Caption integrity
+    # Float & Caption integrity
     if unit.metadata.get("element_kind") in ("table", "figure"):
         total_checks += 1
         caption_signal = unit.decision.signals.get("caption_confidence", 0.0)
@@ -89,7 +89,7 @@ def evaluate_context_completeness(
         else:
             missing.append(f"uncaptioned {unit.metadata.get('element_kind')}")
 
-    # 4. Anaphora & dangling cross-references
+    # Anaphora & dangling cross-references
     total_checks += 1
     anaphora_found: list[str] = []
     for rx in _ANAPHORA_PATTERNS:
@@ -110,7 +110,7 @@ def evaluate_context_completeness(
     else:
         passed_checks += 1
 
-    # 5. Audio / Speaker context
+    # Audio / Speaker context
     if unit.modality == Modality.AUDIO or unit.temporal:
         total_checks += 1
         if unit.temporal and unit.temporal.speaker:
@@ -119,7 +119,7 @@ def evaluate_context_completeness(
         else:
             missing.append("unattributed speaker in speech segment")
 
-    # 6. Video multimodal visual context
+    # Video multimodal visual context
     if unit.modality == Modality.VIDEO or (unit.temporal and "visual_summary" in unit.metadata):
         total_checks += 1
         has_visual = bool(unit.metadata.get("visual_summary") or unit.metadata.get("scene"))

@@ -87,7 +87,7 @@ def display_name(names: list[str]) -> str:
     return f"{len(names)} files ({shown}{more})"
 
 
-# ───────── persistence ─────────
+# Persistence
 
 _DB_LOCK = threading.Lock()
 _COLUMNS = (
@@ -163,7 +163,7 @@ def _load_saved() -> list[Job]:
     return out
 
 
-# ───────── bounded execution ─────────
+# Bounded execution
 
 _slots_lock = threading.Lock()
 _slots: threading.BoundedSemaphore | None = None

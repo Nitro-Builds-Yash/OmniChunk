@@ -223,9 +223,6 @@ def chunk_multimodal_stream(
     return units
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-
-
 def _build_content(
     t0: float,
     t1: float,

@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-# ───────── enums ─────────
+# Enums
 
 
 class Modality(str, Enum):
@@ -75,7 +75,7 @@ class RelationType(str, Enum):
     SLIDE_CONTENT_OF = "slide_content_of"
 
 
-# ───────── intermediate representation ─────────
+# Intermediate representation
 
 #: Element kinds every modality normalizes into. Documents use the first row;
 #: audio/video workers use the second.
@@ -112,7 +112,7 @@ class ContentElement:
     meta: dict[str, Any] = field(default_factory=dict)  # e.g. table grid rows
 
 
-# ───────── universal boundary candidate ─────────
+# Universal boundary candidate
 
 
 @dataclass(slots=True)
@@ -157,7 +157,7 @@ class BoundaryCandidate:
         }
 
 
-# ───────── knowledge unit parts ─────────
+# Knowledge unit parts
 
 
 @dataclass(slots=True)
@@ -272,7 +272,7 @@ class KnowledgeUnit:
         return d
 
 
-# ───────── document profile ─────────
+# Document profile
 
 
 @dataclass(slots=True)
@@ -304,7 +304,7 @@ class Profile:
         return d
 
 
-# ───────── shared helpers ─────────
+# Shared helpers
 
 
 class _ApproxEncoder:

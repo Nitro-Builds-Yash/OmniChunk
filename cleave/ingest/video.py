@@ -58,7 +58,7 @@ def ingest_video(path: str | Path) -> IngestResult:
     # Build request options; include frame_interval if configured
     video_options: dict[str, Any] = {"diarize": True, "extract_visuals": True, "ocr": True}
 
-    # 1. Try dedicated video worker endpoint first
+    # Try dedicated video worker endpoint first
     video_url = cfg.video_url
     try:
         resp = request_with_retry(
@@ -88,7 +88,7 @@ def ingest_video(path: str | Path) -> IngestResult:
     except Exception as exc:
         log.debug("dedicated video worker at %s not available: %s", video_url, exc)
 
-    # 2. Fall back to STT worker (extract audio transcript from video container)
+    # Fall back to STT worker (extract audio transcript from video container)
     stt_url = cfg.stt_url
     try:
         resp = request_with_retry(

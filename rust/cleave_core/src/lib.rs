@@ -15,7 +15,7 @@
 use rayon::prelude::*;
 use std::collections::HashMap;
 
-// ───────── tokenization ─────────
+// Tokenization
 
 #[inline]
 fn is_tok(c: char) -> bool {
@@ -67,7 +67,7 @@ pub fn tokenize(text: &str) -> Vec<String> {
     out
 }
 
-// ───────── approximate token pieces ─────────
+// Approximate token pieces
 
 /// Python's `\s` for `str` patterns: Unicode White_Space plus U+001C..U+001F.
 #[inline]
@@ -118,7 +118,7 @@ pub fn fixed_windows(text: &str, size: usize, overlap: usize) -> Vec<String> {
     out
 }
 
-// ───────── BM25 ─────────
+// BM25
 
 pub struct Bm25 {
     k1: f64,
@@ -208,7 +208,7 @@ impl Bm25 {
     }
 }
 
-// ───────── MinHash near-duplicates ─────────
+// MinHash near-duplicates
 
 pub const NUM_PERM: usize = 128;
 pub const BANDS: usize = 16; // 16 bands × 8 rows: candidate threshold ≈ 0.71
@@ -321,7 +321,7 @@ pub fn near_duplicate_groups(texts: &[String], threshold: f64) -> Vec<Vec<usize>
     out
 }
 
-// ───────── Python bindings ─────────
+// Python bindings
 
 #[cfg(feature = "python")]
 mod py {
@@ -444,7 +444,7 @@ mod py {
     }
 }
 
-// ───────── tests ─────────
+// Tests
 
 #[cfg(test)]
 mod tests {

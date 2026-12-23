@@ -28,7 +28,7 @@ def _install(monkeypatch, handler):
     return mock
 
 
-# ───────── selection ─────────
+# Selection
 
 
 def test_cleave_llm_none_selects_the_none_provider():
@@ -61,7 +61,7 @@ def test_no_key_is_scavenged_from_other_projects(monkeypatch):
     assert llm.GeminiProvider().key == ""
 
 
-# ───────── the never-raises contract ─────────
+# The never-raises contract
 
 
 @pytest.mark.parametrize(
@@ -95,7 +95,7 @@ def test_ollama_complete_json_never_raises(monkeypatch):
     assert usage.get("model", "").startswith("ollama/")
 
 
-# ───────── credentials travel in a header ─────────
+# Credentials travel in a header
 
 
 def test_gemini_sends_the_key_as_a_header_not_a_query_parameter(monkeypatch):
@@ -126,7 +126,7 @@ def test_gemini_sends_the_key_as_a_header_not_a_query_parameter(monkeypatch):
     assert usage["in_tokens"] == 10 and usage["out_tokens"] == 2
 
 
-# ───────── the tag probe must not poison itself ─────────
+# The tag probe must not poison itself
 
 
 def test_a_failed_tag_probe_is_not_cached_for_the_process_lifetime(monkeypatch):
@@ -162,7 +162,7 @@ def test_a_successful_probe_is_cached(monkeypatch):
     assert len(calls) == 1
 
 
-# ───────── UI-facing description ─────────
+# UI-facing description
 
 
 def test_describe_providers_reports_both_without_private_attributes(monkeypatch):

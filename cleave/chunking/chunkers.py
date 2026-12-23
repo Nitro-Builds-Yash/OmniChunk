@@ -154,7 +154,7 @@ def chunk(ingest: IngestResult, graph: ContextGraph) -> tuple[list[KnowledgeUnit
     return units, profile
 
 
-# ───────── atomic ─────────
+# Atomic
 
 
 def _atomic_units(
@@ -268,7 +268,7 @@ def _atomic_units(
         yield u
 
 
-# ───────── structural ─────────
+# Structural
 
 
 def _structural_units(stream, graph, new_unit_id, base_provenance, title, profile):
@@ -302,7 +302,7 @@ def _structural_units(stream, graph, new_unit_id, base_provenance, title, profil
     return out
 
 
-# ───────── flat prose fallback ─────────
+# Flat prose fallback
 
 
 def _packed_units(stream, graph, new_unit_id, base_provenance, title, profile, strategy: str):
@@ -483,7 +483,7 @@ def _text_unit(
     return unit, [e.id for e in members]
 
 
-# ───────── tabular (CSV / XLSX) ─────────
+# Tabular (CSV / XLSX)
 
 
 def _tabular_units(tables, new_unit_id, base_provenance, ingest):
@@ -601,7 +601,7 @@ def _tabular_units(tables, new_unit_id, base_provenance, ingest):
     return out
 
 
-# ───────── temporal (stretch — exercised by audio/video elements) ─────────
+# Temporal (stretch — exercised by audio/video elements)
 
 
 def _temporal_units(stream, graph, new_unit_id, base_provenance, title):
@@ -712,7 +712,7 @@ def _split_long_turn(turn, max_s: float = 120.0):
     yield from _split_long_turn(turn[cut:], max_s)
 
 
-# ───────── relationship projection & hierarchy ─────────
+# Relationship projection & hierarchy
 
 
 def _project_relationships(units, el_to_unit, graph: ContextGraph) -> None:

@@ -52,7 +52,7 @@ class GraphDB:
             # Format graph nodes and edges for Neo4j Cypher Transaction API
             statements = []
 
-            # 1. Create/Merge Job Node
+            # Create/Merge Job Node
             statements.append(
                 {
                     "statement": "MERGE (j:Job {id: $job_id})",
@@ -60,7 +60,7 @@ class GraphDB:
                 }
             )
 
-            # 2. Create Elements
+            # Create Elements
             for node_id, data in graph.g.nodes(data=True):
                 statements.append(
                     {
@@ -81,7 +81,7 @@ class GraphDB:
                     }
                 )
 
-            # 3. Create Edges
+            # Create Edges
             for u, v, edata in graph.g.edges(data=True):
                 rel = edata.get("type", "RELATED_TO").upper()
                 statements.append(

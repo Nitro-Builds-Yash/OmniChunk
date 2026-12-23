@@ -24,7 +24,7 @@ def _install(monkeypatch, handler):
     return mock
 
 
-# ───────── the STT worker is a separate process ─────────
+# The STT worker is a separate process
 
 
 def test_a_stopped_stt_worker_gives_a_readable_error(monkeypatch, tmp_path):
@@ -86,7 +86,7 @@ def test_a_successful_transcript_becomes_elements(monkeypatch, tmp_path):
     assert all(e.kind == "speech_segment" for e in result.elements)
 
 
-# ───────── one bad file must not discard the rest ─────────
+# One bad file must not discard the rest
 
 
 def test_one_failing_file_does_not_discard_the_others(monkeypatch, tmp_data_dir):
@@ -129,7 +129,7 @@ def test_a_job_where_everything_fails_is_still_an_error(monkeypatch, tmp_data_di
     assert "every input failed" in (job.error or "")
 
 
-# ───────── offline fallback mode ─────────
+# Offline fallback mode
 
 
 def test_offline_fallback_allows_audio_ingestion_when_stt_is_down(monkeypatch, tmp_path):

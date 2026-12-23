@@ -43,7 +43,7 @@ def backend_info() -> dict[str, str]:
     }
 
 
-# ───────── tokenization ─────────
+# Tokenization
 
 _TOKEN = re.compile(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*")
 _SEP = re.compile(r"[-_.]")
@@ -70,7 +70,7 @@ def tokenize_many(texts: list[str]) -> list[list[str]]:
     return [py_tokenize(t) for t in texts]
 
 
-# ───────── approximate token pieces ─────────
+# Approximate token pieces
 
 _APPROX = re.compile(r"\s*\S+|\s+$")
 
@@ -96,7 +96,7 @@ def fixed_windows(text: str, size: int = 512, overlap: int = 64) -> list[str]:
     return ["".join(pieces[i : i + size]) for i in range(0, len(pieces), step)]
 
 
-# ───────── BM25 ─────────
+# BM25
 
 
 class Scorer(Protocol):
@@ -147,7 +147,7 @@ def bm25_from_tokens(docs: list[list[str]]) -> Scorer:
     return PyBM25(docs)
 
 
-# ───────── MinHash near-duplicates ─────────
+# MinHash near-duplicates
 
 NUM_PERM = 128
 BANDS = 16

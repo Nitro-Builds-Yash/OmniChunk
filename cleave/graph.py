@@ -64,7 +64,7 @@ class ContextGraph:
     def edge_count(self) -> int:
         return self.g.number_of_edges()
 
-    # ───────── construction ─────────
+    # Construction
 
     def _build(self) -> None:
         self._hierarchy()
@@ -258,7 +258,7 @@ class ContextGraph:
             if not self.g.has_edge(a.id, b.id):
                 self._add(a.id, b.id, "next", 1.0, "reading order", importance=0.05)
 
-    # ───────── queries & graph intelligence ─────────
+    # Queries & graph intelligence
 
     def heading_path(self, el_id: str) -> list[str]:
         path: list[str] = []
