@@ -11,202 +11,147 @@
 <script src="/static/htmx.min.js"></script>
 <style>
   /* Fonts are bundled (SIL OFL, see static/fonts): no third-party requests. */
-  @font-face {
-    font-family: "Archivo";
-    src: url("/static/fonts/archivo.woff2") format("woff2");
-    font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
-  }
-  @font-face {
-    font-family: "Source Serif";
-    src: url("/static/fonts/source-serif-4.woff2") format("woff2");
-    font-weight: 200 900; font-display: swap;
-  }
+  @font-face { font-family: "Archivo"; src: url("/static/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  @font-face { font-family: "Source Serif"; src: url("/static/fonts/source-serif-4.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
 
-  /* ── Tokens: a self-healing cutting mat, paper, ink, a coral cut line ── */
+  /* ── Tokens: clear glass over a daylight scene ── */
   :root {
-    --mat:        #2A4B8D;
-    --mat-deep:   #1D3769;
-    --mat-text:   #EAF0FC;
-    --mat-quiet:  #C0CFEE;
-    --mat-line:   rgba(234, 240, 252, 0.07);
-    --mat-major:  rgba(234, 240, 252, 0.14);
-    --paper:      #FFFFFF;
-    --paper-alt:  #F3F6FB;
-    --edge:       #D6DCE8;
-    --ink:        #1A2233;
-    --pencil:     #59647A;
-    --signal:     #FF9A76;
-    --error:      #B9382A;
-    --sans:  "Archivo", ui-sans-serif, system-ui, sans-serif;
+    --ink: #14183A;
+    --pencil: #434869;
+    --accent: #3A3FD0;
+    --signal: #C92A12;
+    --error: #B3261E;
+    --edge: rgba(20, 24, 58, .13);
+    --glass: rgba(255, 255, 255, .56);
+    --glass-soft: rgba(255, 255, 255, .5);
+    --rim: rgba(255, 255, 255, .85);
+    --blur: blur(22px) saturate(1.5);
+    --r-lg: 24px; --r-md: 14px;
+    --sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
     --serif: "Source Serif", Georgia, "Times New Roman", serif;
-    --mono:  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-
-  html { background: var(--mat); }
+  html { background: #C9DEFF; scroll-padding-top: 100px; }
   body {
-    margin: 0;
-    min-height: 100vh;
-    color: var(--mat-text);
-    font-family: var(--sans);
-    font-size: 15px;
-    line-height: 1.5;
-    font-variant-numeric: tabular-nums;
-    /* 1 cm-style minor grid with a heavier line every fifth, like a real mat */
-    background-color: var(--mat);
-    background-image:
-      linear-gradient(var(--mat-major) 1px, transparent 1px),
-      linear-gradient(90deg, var(--mat-major) 1px, transparent 1px),
-      linear-gradient(var(--mat-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
-    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-    background-position: -1px -1px;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--sans);
+    font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
   }
 
-  /* Wordmark and headings use Archivo's width axis as the voice of the page. */
-  .wordmark { font-weight: 800; font-stretch: 125%; letter-spacing: -0.01em; }
-  .display  { font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.05; }
-  .h-sec    { font-weight: 700; font-stretch: 108%; letter-spacing: -0.01em; }
+  /* The scene: crisp lit spheres, so the panels have something to frost. */
+  .scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(160deg, #DCEBFF 0%, #BFD8FF 45%, #D9D2FF 100%); }
+  .scene i { position: absolute; border-radius: 50%; }
+  .scene i:nth-child(1) { width: 46vmax; height: 46vmax; right: -9vmax; top: -16vmax; background: radial-gradient(circle at 34% 72%, #FFE3D2 0, #FFB59A 42%, #FF9C8C 100%); }
+  .scene i:nth-child(2) { width: 34vmax; height: 34vmax; left: -11vmax; top: 34vh; background: radial-gradient(circle at 66% 26%, #D5FFF5 0, #86E3DB 48%, #6FC9E6 100%); }
+  .scene i:nth-child(3) { width: 25vmax; height: 25vmax; left: 47%; bottom: -8vmax; background: radial-gradient(circle at 40% 25%, #EDE4FF 0, #BFA8FF 50%, #A596FA 100%); }
+  .scene i:nth-child(4) { width: 9vmax; height: 9vmax; left: 53%; top: 21vh; background: radial-gradient(circle at 34% 28%, #FFF6D6 0, #FFD98A 55%, #FFC56E 100%); }
 
-  /* ── Header: a paper strip with a ruler edge ── */
-  .site-header {
-    background: var(--paper);
-    color: var(--ink);
-    position: relative;
-  }
-  .ruler { height: 26px; background: var(--signal); color: var(--ink); overflow: hidden; display: block; width: 100%; }
-  .ruler text { font: 600 10px var(--sans); fill: var(--ink); }
-  .nav-link { color: var(--pencil); text-decoration: none; padding: 6px 2px; border-bottom: 2px solid transparent; }
-  .nav-link:hover { color: var(--ink); border-bottom-color: var(--ink); }
+  .wordmark { font-weight: 800; font-stretch: 125%; letter-spacing: -.01em; }
+  .display { font-weight: 720; font-stretch: 110%; letter-spacing: -.025em; line-height: 1.04; }
+  .h-sec { font-weight: 700; font-stretch: 106%; letter-spacing: -.01em; }
 
-  /* ── Paper ── */
-  .paper {
-    background: var(--paper); color: var(--ink); border: 1px solid var(--edge); border-radius: 3px;
-    box-shadow: 0 1px 0 rgba(0,0,0,.18), 0 10px 22px -14px rgba(0,0,0,.55);
+  /* ── Glass ── */
+  .paper, .site-header > div, .tabs {
+    background: linear-gradient(145deg, rgba(255,255,255,.74), var(--glass) 45%, rgba(255,255,255,.46));
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   }
-  .paper-quiet { color: var(--pencil); }
+  .paper, .site-header > div, .tabs {
+    border: 1px solid var(--rim);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.35), 0 18px 40px -22px rgba(35, 45, 120, .45);
+  }
+  .paper { border-radius: var(--r-lg); color: var(--ink); }
   .paper hr { border: 0; border-top: 1px solid var(--edge); }
+  .paper-quiet { color: var(--pencil); }
+  .on-mat-quiet { color: #2A2F55; }  /* sits directly on the scene, so darker */
   .serif { font-family: var(--serif); }
-  .mono  { font-family: var(--mono); }
-  .on-mat-quiet { color: var(--mat-quiet); }
+  .mono { font-family: var(--mono); }
 
-  /* Crop marks: the upload sheet is a page waiting to be cut. */
-  .crop { position: relative; }
-  .crop::before, .crop::after {
-    content: ""; position: absolute; width: 18px; height: 18px; pointer-events: none;
-    border-color: var(--mat-text); opacity: .7;
-  }
-  .crop::before { top: -12px; left: -12px; border-top: 1.5px solid; border-left: 1.5px solid; }
-  .crop::after  { bottom: -12px; right: -12px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+  .site-header { position: sticky; top: 12px; z-index: 30; padding: 0 12px; margin-top: 12px; }
+  .site-header > div { border-radius: 999px; }
+  .nav-link { color: var(--pencil); text-decoration: none; padding: 6px 12px; border-radius: 999px; font-weight: 550; white-space: nowrap; }
+  .nav-link:hover { color: var(--ink); background: rgba(255,255,255,.65); }
 
-  /* ── Specimen: one page, two ways to cut it ── */
-  .sp-part { background: var(--paper); color: var(--ink); padding: .55rem 1.6rem; font-family: var(--serif); font-size: 16px; line-height: 1.55; }
-  .sp-first { padding-top: 1.5rem; border-radius: 3px 3px 0 0; } .sp-last { padding-bottom: 1.6rem; border-radius: 0 0 3px 3px; }
-  .sp-page { filter: drop-shadow(0 12px 14px rgba(0,0,0,.28)); }
-  .sp-part h3 { font: 700 17px var(--sans); font-stretch: 108%; margin-bottom: .3rem; }
+  /* ── Specimen: one pane of glass that separates where it is cut ── */
+  /* No blur here: neighbouring blurred panes would show a seam where uncut. */
+  .sp-part { background: rgba(255,255,255,.72); padding: .55rem 1.6rem; font-family: var(--serif); font-size: 16px; line-height: 1.55; border-inline: 1px solid var(--rim); transition: border-radius .3s, padding .3s; }
+  .sp-part h3 { font: 700 17px var(--sans); font-stretch: 106%; margin-bottom: .3rem; }
   .sp-cap { font: 600 13px var(--sans); }
   .sp-part table { width: 100%; table-layout: fixed; font: 14px var(--sans); border-collapse: collapse; }
   .sp-part th, .sp-part td { text-align: left; padding: .35rem 0; border-bottom: 1px solid var(--edge); }
-  /* An uncut sentence runs on; a cut one gets a paper edge on both sides. */
-  .specimen[data-cut="omni"] .sp-first { padding-bottom: 0; } 
-  .sp-run { padding-top: 0; }
-  .specimen[data-cut="fixed"] .sp-run, .specimen[data-cut="fixed"] .sp-part:has(.sp-rest) { padding-top: 1rem; }
-  .specimen[data-cut="omni"] .sp-run, .specimen[data-cut="fixed"] .sp-first, .specimen[data-cut="fixed"] .sp-part:has(.sp-cap), .specimen[data-cut="omni"] .sp-part:has(.sp-rest) { padding-bottom: 1rem; }
-  .specimen[data-cut="omni"] .sp-part:has(.sp-cap), .specimen[data-cut="omni"] .sp-last { padding-top: 1rem; }
-  .sp-part:has(.sp-rest) { padding-top: 0; }
-  .specimen[data-cut="omni"] .sp-part:has(.sp-cap) { padding-bottom: 0; }
-  .sp-cut { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
+  .sp-first { padding-top: 1.4rem; } .sp-last { padding-bottom: 1.5rem; }
+  .sp-run, .sp-part:has(.sp-rest) { padding-top: 0; }
+  .specimen[data-cut="omni"] .sp-first, .specimen[data-cut="omni"] .sp-part:has(.sp-cap) { padding-bottom: 0; }
+  .sp-first,
+  .specimen[data-cut="omni"] :is(.sp-part:has(.sp-cap), .sp-last),
+  .specimen[data-cut="fixed"] :is(.sp-run, .sp-part:has(.sp-rest)) { border-radius: 20px 20px 0 0; border-top: 1px solid var(--rim); padding-top: 1.1rem; }
+  .sp-last,
+  .specimen[data-cut="omni"] :is(.sp-run, .sp-part:has(.sp-rest)),
+  .specimen[data-cut="fixed"] :is(.sp-first, .sp-part:has(.sp-cap)) { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; border-bottom: 1px solid var(--rim); padding-bottom: 1.1rem; }
+  .specimen[data-cut="fixed"] .sp-page .sp-part.sp-first { border-radius: 20px; }
+  .specimen[data-cut="omni"] .sp-page .sp-part.sp-last { border-radius: 20px; }
+  .sp-cut { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .34s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
   .sp-cut > div { overflow: hidden; }
-  .sp-label { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .7rem .2rem; font-size: 13px; color: var(--mat-text); }
-  .sp-label svg { color: var(--signal); flex: none; }
-  .sp-label::after { content: ""; flex: 1; min-width: 20px; border-top: 2px dashed var(--signal); }
+  .sp-label { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .6rem .5rem; font-size: 13px; font-weight: 550; }
+  .sp-label svg, .cut svg { color: var(--signal); flex: none; }
+  .sp-label::after { content: ""; flex: 1; min-width: 20px; border-top: 2px dotted var(--signal); }
   .specimen[data-cut="omni"] .sp-cut[data-mode="omni"], .specimen[data-cut="fixed"] .sp-cut[data-mode="fixed"] { grid-template-rows: 1fr; visibility: visible; }
 
-  /* ── Cut map: every chunk at its true size ── */
-  .cutmap { display: flex; gap: 2px; height: 34px; }
-  .cutmap a { flex: 1 1 0; min-width: 3px; background: var(--paper); border-radius: 1px; }
-  .cutmap a:nth-child(5n) { background: #D5DFF3; }
-  .cutmap a:hover, .cutmap a.is-here { background: var(--signal); }
-
-  /* ── Buttons ── */
+  /* ── Controls ── */
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-    border-radius: 6px; padding: .55rem 1rem; font-weight: 600; font-size: 14px;
-    border: 1px solid transparent; cursor: pointer; text-decoration: none; line-height: 1.2;
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px;
+    padding: .6rem 1.15rem; font-weight: 600; font-size: 14px; line-height: 1.2; border: 1px solid transparent; cursor: pointer; text-decoration: none;
   }
-  .btn-ink   { background: var(--ink); color: #fff; }
-  .btn-ink:hover { background: #2B3650; }
-  .btn-ink:disabled { opacity: .45; cursor: not-allowed; }
-  .btn-line  { background: var(--paper); color: var(--ink); border-color: var(--edge); }
-  .btn-line:hover { border-color: var(--ink); }
-  .btn-sm { padding: .35rem .65rem; font-size: 13px; }
+  .btn-ink { background: linear-gradient(#4C52E4, #3035BE); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 18px -10px rgba(48,53,190,.9); }
+  .btn-ink:hover { background: linear-gradient(#4147D6, #272BA3); }
+  .btn-ink:disabled { background: rgba(20,24,58,.1); color: var(--pencil); box-shadow: none; cursor: not-allowed; }
+  .btn-line { background: rgba(255,255,255,.62); color: var(--ink); border-color: var(--rim); box-shadow: 0 1px 2px rgba(35,45,120,.14); }
+  .btn-line:hover { background: #fff; }
+  .btn-sm { padding: .4rem .8rem; font-size: 13px; }
 
-  /* Segmented choice (radio group styled as one control) */
-  .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; background: var(--paper-alt); }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(20,24,58,.09); }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
-  .seg label { padding: .5rem .85rem; font-size: 14px; cursor: pointer; color: var(--pencil); border-right: 1px solid var(--edge); }
-  .seg label:last-of-type { border-right: 0; }
-  .seg input:checked + label { background: var(--ink); color: #fff; }
-  .seg input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: -4px; box-shadow: inset 0 0 0 4px var(--signal); }
+  .seg label { padding: .45rem .95rem; font-size: 14px; font-weight: 550; cursor: pointer; color: var(--pencil); border-radius: 999px; }
+  .seg input:checked + label { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(35,45,120,.22); }
+  .seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* ── Slips and cut lines: the heart of the results view ── */
-  .slip { scroll-margin-top: 90px; }
-  .slip-body { position: relative; }
-  .slip-body.is-clamped { max-height: 11.5rem; overflow: hidden; }
-  .slip-body.is-clamped::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5rem;
-    background: linear-gradient(rgba(255,255,255,0), var(--paper)); pointer-events: none;
-  }
-  .slip:target, .slip.is-flash { box-shadow: 0 0 0 3px var(--signal), 0 10px 22px -14px rgba(0,0,0,.55); }
+  .drop { border: 2px dashed rgba(58,63,208,.4); border-radius: 18px; background: rgba(255,255,255,.35); transition: background .2s, border-color .2s; }
+  .drop:hover, .drop.is-over { border-color: var(--accent); background: rgba(255,255,255,.72); }
 
-  .cut {
-    display: flex; align-items: center; gap: .6rem; margin: .9rem 0; color: var(--mat-text);
-    font-size: 13px; line-height: 1.35;
-  }
-  .cut::before, .cut .cut-rule {
-    content: ""; flex: 0 0 22px; border-top: 2px dashed var(--signal);
-  }
-  .cut .cut-rule { flex: 1 1 auto; min-width: 24px; }
-  .cut svg { flex: 0 0 auto; color: var(--signal); }
+  .tabs { display: inline-flex; max-width: 100%; gap: 2px; padding: 4px; border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: 0 0 auto; background: none; color: var(--pencil); border: 0; cursor: pointer; padding: .5rem 1.05rem; border-radius: 999px; font: 600 14px var(--sans); }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(35,45,120,.2); }
+  .tab .count { font-weight: 500; margin-left: .3rem; }
+
+  /* ── Cut map: every chunk at its true size ── */
+  .cutmap { display: flex; gap: 3px; height: 36px; }
+  .cutmap a { flex: 1 1 0; min-width: 3px; background: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.55)); border-radius: 6px; box-shadow: 0 2px 6px rgba(35,45,120,.16); }
+  .cutmap a:hover, .cutmap a.is-here { background: var(--accent); }
+
+  /* ── Chunks ── */
+  /* Hundreds of blurred panels would make scrolling stutter. */
+  .many .slip { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,.8); }
+  .slip { transition: box-shadow .3s; }
+  .slip.is-flash { box-shadow: 0 0 0 3px var(--accent), 0 18px 40px -22px rgba(35,45,120,.45); }
+  .slip-body.is-clamped { max-height: 11.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .cut { display: flex; align-items: center; gap: .6rem; margin: .85rem .4rem; font-size: 13px; font-weight: 550; line-height: 1.35; }
+  .cut .cut-rule { flex: 1 1 auto; min-width: 24px; border-top: 2px dotted var(--signal); }
   .cut-text { flex: 0 1 auto; max-width: 70ch; }
+  .note { font-size: 13px; line-height: 1.4; padding: .55rem .8rem; border-radius: var(--r-md); background: var(--glass-soft); border: 1px solid var(--rim); }
 
-  .note {
-    font-size: 13px; line-height: 1.4; color: var(--mat-text);
-    border-left: 2px solid var(--signal); padding: .15rem 0 .15rem .65rem;
-  }
-
-  /* Tables inside slips */
   .grid-table { border-collapse: collapse; font-family: var(--mono); font-size: 12px; width: max-content; min-width: 100%; }
-  .grid-table th { position: sticky; top: 0; background: var(--paper-alt); text-align: left; font-weight: 600; color: var(--ink); }
-  .grid-table th, .grid-table td { padding: .3rem .65rem; border-bottom: 1px solid var(--edge); white-space: nowrap; }
-  .grid-table tr:nth-child(even) td { background: #F9FBFE; }
+  .grid-table th { text-align: left; font-weight: 600; background: rgba(255,255,255,.6); }
+  .grid-table th, .grid-table td { padding: .36rem .65rem; border-bottom: 1px solid var(--edge); white-space: nowrap; }
 
-  /* Tabs: folder tabs on the edge of the mat */
-  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-  .tab {
-    flex: 0 0 auto; background: var(--mat-deep); color: var(--mat-text); border: 0; cursor: pointer;
-    padding: .6rem 1rem; border-radius: 6px 6px 0 0; font: 600 14px var(--sans);
-  }
-  .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
-  .tab .count { font-weight: 500; opacity: .7; margin-left: .25rem; }
-
-  mark { background: #FFD8C9; color: inherit; padding: 0 .1em; border-radius: 2px; }
-
-  .pill {
-    display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--edge); border-radius: 999px;
-    padding: .05rem .5rem; font-size: 12px; color: var(--pencil); background: var(--paper);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
-
-  /* Focus: ink ring with a coral halo reads on both paper and mat. */
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--signal); border-radius: 3px; }
-
+  mark { background: #FFE08A; color: inherit; padding: 0 .12em; border-radius: 4px; }
+  .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
+  .field { background: rgba(255,255,255,.8); border: 1px solid var(--edge); border-radius: 999px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-  }
-
+  /* Solid panels where glass is unwanted or unsupported */
+  @media (prefers-reduced-transparency: reduce) { :root { --blur: none; } .paper, .site-header > div, .sp-part, .tabs, .note { background: #fff; } }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .paper, .site-header > div, .sp-part, .tabs { background: rgba(255,255,255,.93); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
   .htmx-indicator { opacity: 0; transition: opacity .2s; }
   .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
 </style>
@@ -214,10 +159,12 @@
 <body>
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:text-[color:var(--ink)] focus:px-3 focus:py-2">Skip to content</a>
 
+<div class="scene" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
 <header class="site-header">
-  <div class="mx-auto max-w-[1360px] px-5 sm:px-8 h-16 flex items-center gap-6">
+  <div class="mx-auto max-w-[1320px] pl-6 pr-3 sm:pl-8 sm:pr-5 h-14 flex items-center gap-4">
     <a href="/" class="wordmark text-[22px] text-[color:var(--ink)] no-underline">OmniChunk</a>
-    <nav class="ml-auto flex items-center gap-5 text-[14px]" aria-label="Main">
+    <nav class="ml-auto flex items-center sm:gap-1 text-[14px]" aria-label="Main">
       <a class="nav-link" href="/#upload">New job</a>
       <a class="nav-link" href="/#jobs">Jobs</a>
       <a class="nav-link hidden sm:inline" href="/#evidence">Benchmark</a>
@@ -225,14 +172,6 @@
       {% block nav_extra %}{% endblock %}
     </nav>
   </div>
-  <svg class="ruler" aria-hidden="true" height="26">
-    <defs>
-      <pattern id="tick" width="24" height="26" patternUnits="userSpaceOnUse"><path d="M.5 0v7M5.3 0v4M10.1 0v4M14.9 0v4M19.7 0v4" stroke="#1A2233"/></pattern>
-      <pattern id="tick5" width="120" height="26" patternUnits="userSpaceOnUse"><path d="M.5 0v14" stroke="#1A2233"/></pattern>
-    </defs>
-    <rect width="100%" height="26" fill="url(#tick)"/><rect width="100%" height="26" fill="url(#tick5)"/>
-    {% for i in range(1, 33) %}<text x="{{ i * 120 + 5 }}" y="20">{{ i * 5 }}</text>{% endfor %}
-  </svg>
 </header>
 
 <div id="main" tabindex="-1">
@@ -241,8 +180,8 @@
 
 <footer class="mx-auto max-w-[1360px] px-5 sm:px-8 py-10 text-[13px] on-mat-quiet flex flex-wrap gap-x-6 gap-y-2">
   <span>OmniChunk splits along the grain of a document and records every cut.</span>
-  <a class="underline underline-offset-4 hover:text-white" href="https://github.com/Nitro-Builds-Yash/OmniChunk" rel="noopener">Source on GitHub</a>
-  <a class="underline underline-offset-4 hover:text-white" href="/health">Status</a>
+  <a class="underline underline-offset-4 hover:decoration-2" href="https://github.com/Nitro-Builds-Yash/OmniChunk" rel="noopener">Source on GitHub</a>
+  <a class="underline underline-offset-4 hover:decoration-2" href="/health">Status</a>
 </footer>
 </body>
 </html>

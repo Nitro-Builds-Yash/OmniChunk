@@ -19,11 +19,11 @@
       </p>
 
       <form action="/api/jobs" method="post" enctype="multipart/form-data" id="upload-form" class="mt-9">
-        <div class="crop">
+        <div>
           <div class="paper p-6 sm:p-8">
             <label for="file-input" id="drop-zone"
-                   class="block rounded-[3px] border-2 border-dashed border-[color:var(--edge)] px-6 py-9 text-center cursor-pointer hover:border-[color:var(--ink)]">
-              <span class="block text-[19px] h-sec">Drop files here, or <span class="underline underline-offset-4 decoration-2 decoration-[color:var(--signal)]">choose files</span></span>
+                   class="drop block px-6 py-9 text-center cursor-pointer ">
+              <span class="block text-[19px] h-sec">Drop files here, or <span class="underline underline-offset-4 decoration-2 decoration-[color:var(--accent)]">choose files</span></span>
               <span class="mt-2 block text-[14px] paper-quiet">PDF, Word, PowerPoint, Excel, CSV, HTML, Markdown, images, audio and video. Up to 20 files, 50&nbsp;MB&nbsp;each.</span>
               <input type="file" name="files" id="file-input" multiple required class="sr-only"
                      accept=".pdf,.docx,.pptx,.xlsx,.csv,.html,.htm,.md,.txt,.png,.jpg,.jpeg,.webp,.tiff,.bmp,.mp3,.m4a,.wav,.aac,.flac,.ogg,.mp4,.mov,.mkv,.webm,.avi,.json">
@@ -61,7 +61,7 @@
 
     <!-- Recent jobs: what you come back to -->
     <section id="jobs" class="mt-16 grid gap-x-12 gap-y-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-12 items-start" aria-labelledby="jobs-title">
-      <div class="paper lg:col-span-7">
+      <div class="paper overflow-hidden lg:col-span-7">
         <div class="flex items-baseline justify-between px-5 pt-4 pb-3">
           <h2 id="jobs-title" class="h-sec text-[18px]">Recent jobs</h2>
           {% if jobs %}<span class="text-[13px] paper-quiet">{{ jobs | length }} total</span>{% endif %}
@@ -97,8 +97,8 @@
               <span class="mono text-[13px] truncate">{{ m.model }}</span>
               <span class="shrink-0">{{ m.calls }} calls, {{ "free" if m.local else "$%.4f" | format(m.cost_usd) }}</span>
             </div>
-            <div class="mt-1 h-1.5 rounded-full bg-[color:var(--paper-alt)]" aria-hidden="true">
-              <div class="h-1.5 rounded-full {{ 'bg-[color:var(--mat)]' if m.local else 'bg-[color:var(--ink)]' }}" style="width: {{ (100 * m.calls / maxc) | round(1) if maxc else 0 }}%"></div>
+            <div class="mt-1 h-1.5 rounded-full bg-white/50" aria-hidden="true">
+              <div class="h-1.5 rounded-full {{ 'bg-[color:var(--accent)]' if m.local else 'bg-[color:var(--ink)]' }}" style="width: {{ (100 * m.calls / maxc) | round(1) if maxc else 0 }}%"></div>
             </div>
           </li>
           {% endfor %}
@@ -165,7 +165,7 @@
     files.forEach((f, i) => {
       // Built from text nodes: a file name can never become markup.
       const li = document.createElement('li');
-      li.className = 'flex items-center justify-between gap-3 rounded-[3px] bg-[color:var(--paper-alt)] px-3 py-2 text-[14px]';
+      li.className = 'flex items-center justify-between gap-3 rounded-[14px] bg-white/50 px-3 py-2 text-[14px]';
       const name = document.createElement('span');
       name.className = 'truncate';
       name.textContent = f.name;
@@ -188,10 +188,10 @@
 
   input.addEventListener('change', () => { files = Array.from(input.files); sync(); });
   ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => {
-    e.preventDefault(); zone.style.borderColor = 'var(--ink)'; zone.style.background = 'var(--paper-alt)';
+    e.preventDefault(); zone.classList.add('is-over');
   }));
   ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => {
-    e.preventDefault(); zone.style.borderColor = ''; zone.style.background = '';
+    e.preventDefault(); zone.classList.remove('is-over');
   }));
   zone.addEventListener('drop', (e) => {
     files = files.concat(Array.from(e.dataTransfer.files));

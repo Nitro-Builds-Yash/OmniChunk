@@ -26,7 +26,7 @@
 <div class="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[290px_minmax(0,1fr)] items-start">
 
   <!-- ── Job summary ── -->
-  <aside class="lg:sticky lg:top-6" aria-label="Job summary">
+  <aside class="lg:sticky lg:top-[92px]" aria-label="Job summary">
     <div class="paper p-5">
       <p class="text-[13px] paper-quiet">Job {{ job.id }}</p>
       <h1 class="h-sec mt-1 text-[21px] leading-tight break-words">{{ title or job.filename }}</h1>
@@ -71,7 +71,7 @@
         </div>
       </details>
     </div>
-    <a href="/#upload" class="mt-4 inline-block text-[14px] underline underline-offset-4 hover:text-white">Start a new job</a>
+    <a href="/#upload" class="mt-4 inline-block text-[14px] underline underline-offset-4 hover:decoration-2">Start a new job</a>
   </aside>
 
   <!-- ── Views ── -->
@@ -85,7 +85,7 @@
     </div>
 
     <!-- Chunks -->
-    <div id="p-chunks" role="tabpanel" aria-labelledby="t-chunks" class="pt-5">
+    <div id="p-chunks" role="tabpanel" aria-labelledby="t-chunks" class="pt-5{{ ' many' if n > 60 }}">
       {% set strategies = units | map(attribute="decision.strategy") | list %}
       {% if strategies | unique | list | length > 1 %}
       <div class="mb-4 flex flex-wrap items-center gap-2 text-[14px]" role="group" aria-label="Filter by how the chunk was cut">
@@ -217,7 +217,7 @@
             {% endfor %}
             {% for r in links[:4] %}
             <p class="note">{{ rel_words.get(r.type, r.type.replace("_", " ") | capitalize) }}
-              <a class="underline underline-offset-4 hover:text-white goto" href="#{{ r.target_id }}" data-goto="{{ r.target_id }}">chunk {{ order[r.target_id] }}</a>.</p>
+              <a class="underline underline-offset-4 hover:decoration-2 goto" href="#{{ r.target_id }}" data-goto="{{ r.target_id }}">chunk {{ order[r.target_id] }}</a>.</p>
             {% endfor %}
             {% if links | length > 4 %}
             <p class="note">And {{ links | length - 4 }} more link{{ '' if links | length == 5 else 's' }}, listed under "Why this chunk".</p>
@@ -235,7 +235,7 @@
         <form hx-post="/jobs/{{ job.id }}/query" hx-target="#query-results" hx-swap="outerHTML" hx-indicator="#search-busy" class="flex flex-col gap-2 sm:flex-row">
           <label for="q" class="sr-only">Search this job's chunks</label>
           <input id="q" name="q" type="search" required autocomplete="off"
-                 class="min-w-0 flex-1 rounded-[6px] border border-[color:var(--edge)] px-3 py-2.5 text-[15px] text-[color:var(--ink)]"
+                 class="min-w-0 flex-1 field px-5 py-2.5 text-[15px] text-[color:var(--ink)]"
                  placeholder="Ask about the content, or paste an exact value like an order ID">
           <button type="submit" class="btn btn-ink">Search</button>
         </form>
@@ -335,7 +335,7 @@
           <h2 class="h-sec text-[19px]">Chunks as JSON</h2>
           <a class="btn btn-line btn-sm" href="/api/jobs/{{ job.id }}/units" target="_blank" rel="noopener">Open in a new tab</a>
         </div>
-        <pre id="json-view" class="mono mt-4 max-h-[70vh] overflow-auto rounded-[3px] bg-[color:var(--paper-alt)] p-4 text-[12px]" data-src="/api/jobs/{{ job.id }}/units">Loading…</pre>
+        <pre id="json-view" class="mono mt-4 max-h-[70vh] overflow-auto rounded-[14px] bg-white/50 p-4 text-[12px]" data-src="/api/jobs/{{ job.id }}/units">Loading…</pre>
       </div>
     </div>
   </section>

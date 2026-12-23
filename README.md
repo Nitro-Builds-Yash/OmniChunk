@@ -69,8 +69,8 @@ docker compose --profile infra up    # + Qdrant, MinIO, Redpanda, Neo4j
 
 ## The web interface
 
-The UI is a cutting mat: chunks are paper slips, separated by a dashed cut line that
-states the recorded reason for the cut, with margin notes for what was kept together.
+The UI is frosted glass: chunks are clear panels, separated by a dotted cut line that
+states the recorded reason for the cut, with side notes for what was kept together.
 
 - **Home** shows one sample page cut two ways, takes uploads, and lists recent jobs.
 - **Chunks** has a cut map (each block as wide as its token count), filters by file and
