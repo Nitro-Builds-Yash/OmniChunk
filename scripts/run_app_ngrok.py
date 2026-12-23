@@ -36,11 +36,22 @@ def main():
     # Lives in scripts/; uvicorn imports `cleave.app` relative to the repo root.
     os.chdir(Path(__file__).resolve().parent.parent)
 
+    # The secrets normally live in .env (see .env.example); load it before
+    # checking, without overriding anything already set in the environment.
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(".env", override=False)
+    except ImportError:
+        pass
+
     # A public tunnel without auth hands anyone with the URL your uploads and
-    # your LLM quota. Refuse to start unless both secrets come from the env.
+    # your LLM quota. Refuse to start unless both secrets are set.
     missing = [v for v in ("NGROK_AUTHTOKEN", "CLEAVE_API_KEY") if not os.environ.get(v)]
     if missing:
-        print(f"ERROR: set {', '.join(missing)} before exposing Cleave publicly.")
+        print(
+            f"ERROR: set {', '.join(missing)} (in .env or the environment) before exposing Cleave publicly."
+        )
         return
 
     # 1. Free the port if occupied
@@ -80,7 +91,10 @@ def main():
 
     # 4. Connect ngrok
     try:
-        from pyngrok import conf, ngrok
+        try:
+            from pyngrok import conf, ngrok
+        except ImportError:
+            raise RuntimeError("pyngrok is not installed; run `uv sync --extra ngrok`") from None
 
         pyngrok_config = conf.get_default()
         pyngrok_config.auth_token = os.environ["NGROK_AUTHTOKEN"]

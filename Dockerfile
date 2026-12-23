@@ -1,12 +1,18 @@
 # syntax=docker/dockerfile:1.7
 
 # ── Rust extension: built once, installed as a wheel ──
-FROM rust:1-slim AS rust-builder
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip \
- && pip3 install --break-system-packages "maturin>=1.7,<2" && rm -rf /var/lib/apt/lists/*
+# Built on the same Python as the app image: the abi3-py312 wheel needs a
+# Python >= 3.12 at build time, which the rust base image doesn't guarantee.
+FROM python:3.12-slim AS rust-builder
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl build-essential \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+ENV PATH="/root/.cargo/bin:$PATH"
+RUN pip install --no-cache-dir "maturin>=1.7,<2"
 WORKDIR /src
 COPY rust/cleave_core ./
-RUN maturin build --release -i python3 -o /wheels
+RUN maturin build --release -i python3.12 -o /wheels
 
 FROM python:3.12-slim AS base
 
