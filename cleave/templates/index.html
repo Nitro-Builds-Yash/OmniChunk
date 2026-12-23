@@ -97,7 +97,7 @@
               <span class="mono text-[13px] truncate">{{ m.model }}</span>
               <span class="shrink-0">{{ m.calls }} calls, {{ "free" if m.local else "$%.4f" | format(m.cost_usd) }}</span>
             </div>
-            <div class="mt-1 h-1.5 rounded-full bg-white/50" aria-hidden="true">
+            <div class="mt-1 h-1.5 rounded-full bg-white/10" aria-hidden="true">
               <div class="h-1.5 rounded-full {{ 'bg-[color:var(--accent)]' if m.local else 'bg-[color:var(--ink)]' }}" style="width: {{ (100 * m.calls / maxc) | round(1) if maxc else 0 }}%"></div>
             </div>
           </li>
@@ -165,7 +165,7 @@
     files.forEach((f, i) => {
       // Built from text nodes: a file name can never become markup.
       const li = document.createElement('li');
-      li.className = 'flex items-center justify-between gap-3 rounded-[14px] bg-white/50 px-3 py-2 text-[14px]';
+      li.className = 'flex items-center justify-between gap-3 rounded-[14px] bg-white/10 px-3 py-2 text-[14px]';
       const name = document.createElement('span');
       name.className = 'truncate';
       name.textContent = f.name;

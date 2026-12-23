@@ -11,7 +11,7 @@
   <div class="paper max-w-[720px] p-6 sm:p-8" role="alert">
     <h1 class="h-sec text-[24px]">This job failed</h1>
     <p class="mt-1 paper-quiet">{{ job.filename }}</p>
-    <pre class="mono mt-5 whitespace-pre-wrap rounded-[14px] border-l-4 border-[color:var(--error)] bg-white/50 p-4 text-[13px]">{{ job.error }}</pre>
+    <pre class="mono mt-5 whitespace-pre-wrap rounded-[14px] border-l-4 border-[color:var(--error)] bg-white/10 p-4 text-[13px]">{{ job.error }}</pre>
     <div class="mt-6 flex flex-wrap gap-3">
       <button type="button" class="btn btn-ink" id="retry-btn" data-job="{{ job.id }}">Retry this job</button>
       <a href="/#upload" class="btn btn-line">Start a new job</a>
@@ -41,9 +41,9 @@
   <div class="paper max-w-[720px] p-6 sm:p-8">
     <p class="text-[14px] paper-quiet">{{ job.filename }}</p>
     <h1 class="h-sec mt-1 text-[24px]" aria-live="polite">{% set msg = job.message or "queued" %}{{ msg[:1] | upper }}{{ msg[1:] }}</h1>
-    <div class="mt-5 h-2 rounded-full bg-white/50" role="progressbar"
+    <div class="mt-5 h-2 rounded-full bg-white/10" role="progressbar"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.progress }}" aria-label="Progress">
-      <div class="h-2 rounded-full bg-[color:var(--ink)] transition-[width] duration-500" style="width: {{ job.progress }}%"></div>
+      <div class="h-2 rounded-full bg-[color:var(--accent)] transition-[width] duration-500" style="width: {{ job.progress }}%"></div>
     </div>
     <p class="mt-2 text-[13px] paper-quiet">{{ job.progress }}%</p>
 
@@ -61,7 +61,7 @@
       {% set finished = job.progress >= next_at %}
       <li class="flex items-start gap-3 text-[15px] {{ '' if job.progress >= at else 'paper-quiet' }}">
         <span class="mt-1.5 dot" aria-hidden="true"
-              style="background: {{ 'var(--accent)' if finished else ('var(--signal)' if job.progress >= at else 'var(--edge)') }}"></span>
+              style="background: {{ '#9FE0C0' if finished else ('var(--signal)' if job.progress >= at else 'var(--edge)') }}"></span>
         <span>{{ name }}{% if finished %}<span class="sr-only"> (done)</span>{% elif job.progress >= at %}<span class="sr-only"> (in progress)</span>{% endif %}</span>
       </li>
       {% endfor %}
