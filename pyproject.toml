@@ -5,8 +5,8 @@ description = "Universal chunking and information extraction — understand info
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "docling==2.159.1",
-    "docling-core==2.110.0",
+    "docling==2.95.0",
+    "docling-core==2.77.0",
     "openpyxl>=3.1",
     "fastapi>=0.115",
     "httpx>=0.27",
