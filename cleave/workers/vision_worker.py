@@ -245,7 +245,7 @@ def process_video_file(path: str | Path) -> IngestResult:
             visual = sc.get("visual_event", "").strip()
             ocr = sc.get("ocr_text", "").strip()
 
-            # 1. Speech element if spoken
+            # Speech element if spoken
             if speech:
                 elements.append(
                     ContentElement(
@@ -259,7 +259,7 @@ def process_video_file(path: str | Path) -> IngestResult:
                     )
                 )
 
-            # 2. Visual scene element
+            # Visual scene element
             if visual or ocr:
                 full_visual_text = f"[Scene {idx + 1}] {visual}"
                 if ocr:

@@ -40,7 +40,7 @@ class UniversalCutResult:
     trace: dict[str, Any] = field(default_factory=dict)
 
 
-# ───────── Universal Boundary Candidate Generation ─────────
+# Universal Boundary Candidate Generation
 
 
 def generate_candidates_for_region(
@@ -65,7 +65,7 @@ def generate_candidates_for_region(
         is_soft = False
         reasons: list[str] = []
 
-        # 1. Structural signals (headings, section depths)
+        # Structural signals (headings, section depths)
         if after.kind == "heading":
             level = after.level or 1
             signals["structural_strength"] = max(0.6, 1.0 - (level - 1) * 0.15)
@@ -78,17 +78,17 @@ def generate_candidates_for_region(
             # HARD VETO: cutting after heading would strand the heading at the end of the previous chunk
             vetoes.append(f"would strand heading {before.text[:60]!r} at chunk boundary")
 
-        # 2. Float & Caption integrity (hard constraint)
+        # Float & Caption integrity (hard constraint)
         cap_pair = _check_caption_pair(before, after, graph)
         if cap_pair:
             vetoes.append(f"would sever caption pair: {cap_pair}")
 
-        # 3. List item transitions
+        # List item transitions
         if before.kind == "list_item" and after.kind == "list_item":
             signals["list_continuation"] = 1.0
             is_soft = True
 
-        # 4. Temporal signals (audio / speech / video)
+        # Temporal signals (audio / speech / video)
         if before.t1 is not None and after.t0 is not None:
             gap = max(0.0, float(after.t0 - before.t1))
             signals["temporal_gap"] = min(1.0, gap / 3.0)
@@ -108,7 +108,7 @@ def generate_candidates_for_region(
                 reasons.append(f"pause duration {gap:.1f}s")
                 is_soft = True
 
-        # 5. Visual signals (video keyframes, visual events, scene transitions)
+        # Visual signals (video keyframes, visual events, scene transitions)
         # Shot-level camera cuts are weaker than semantic scene/context transitions.
         # Use meta["visual_change_type"] when the video worker provides it:
         #   "shot"  — camera angle/cut only (weak boundary)
@@ -141,22 +141,22 @@ def generate_candidates_for_region(
             reasons.append("visual event boundary")
             is_soft = True
 
-        # 6. OCR signals (slide title or content change)
+        # OCR signals (slide title or content change)
         before_ocr = before.meta.get("ocr_text")
         after_ocr = after.meta.get("ocr_text")
         if before_ocr and after_ocr and before_ocr != after_ocr:
             signals["ocr_change"] = 0.80
             reasons.append("OCR slide text change")
 
-        # 7. Discourse / Question-Answer transitions
+        # Discourse / Question-Answer transitions
         if before.text.strip().endswith("?") or _QA_RE.search(before.text.strip()):
             signals["qa_transition"] = 0.90
             reasons.append("question-answer transition")
 
-        # 8. Graph separation signal
+        # Graph separation signal
         signals["graph_separation"] = graph.graph_separation_score(before.id, after.id)
 
-        # 9. Cross-modal agreement: count independent signals above a meaningful
+        # Cross-modal agreement: count independent signals above a meaningful
         # threshold and produce a consensus bonus. More signals = higher bonus.
         # pause_strength and semantic_shift are counted separately from their
         # parent categories to reward genuinely independent evidence.
@@ -197,7 +197,7 @@ def generate_candidates_for_region(
     return candidates
 
 
-# ───────── Boundary Scoring Engine ─────────
+# Boundary Scoring Engine
 
 
 def score_candidate(
@@ -215,14 +215,14 @@ def score_candidate(
     cfg = settings()
     signals = candidate.signals
 
-    # 1. Graph relationship loss penalty
+    # Graph relationship loss penalty
     rel_loss, severed_reasons = graph.relationship_loss(left_ids, right_ids)
 
-    # 2. Token target proximity / fragmentation penalty
+    # Token target proximity / fragmentation penalty
     diff = abs(token_distance - target_tokens)
     fragmentation_cost = diff / max(1, target_tokens)
 
-    # 3. Weighted multi-modal score
+    # Weighted multi-modal score
     score = (
         cfg.weight_structure * signals.get("structural_strength", 0.0)
         + cfg.weight_semantic * signals.get("semantic_shift", 0.0)
@@ -260,7 +260,7 @@ def _check_caption_pair(a: ContentElement, b: ContentElement, graph: ContextGrap
     return None
 
 
-# ───────── Universal Boundary Optimizer ─────────
+# Universal Boundary Optimizer
 
 
 def choose_universal_cut(

@@ -48,7 +48,7 @@ def _make_ingest(elements: list[ContentElement], title: str = "Test Doc") -> Ing
     )
 
 
-# ───────── 1. Boundary Candidate Generation & Signals ─────────
+# 1. Boundary Candidate Generation & Signals
 
 
 def test_document_heading_generates_strong_boundary_candidate():
@@ -82,7 +82,7 @@ def test_heading_stranding_is_vetoed():
     assert any("would strand heading" in v for v in cand.veto_reasons)
 
 
-# ───────── 2. Hard vs Soft Constraint Enforcement ─────────
+# 2. Hard vs Soft Constraint Enforcement
 
 
 def test_caption_float_severance_is_hard_veto():
@@ -118,7 +118,7 @@ def test_list_items_treated_as_soft_boundaries():
     assert cand_list.signals.get("list_continuation") == 1.0
 
 
-# ───────── 3. ContextGraph Active Intelligence & Relationship Loss ─────────
+# 3. ContextGraph Active Intelligence & Relationship Loss
 
 
 def test_graph_relationship_loss_calculated():
@@ -151,7 +151,7 @@ def test_graph_separation_score():
     assert sep >= 0.9
 
 
-# ───────── 4. Video Multimodal Boundary Alignment & Consensus ─────────
+# 4. Video Multimodal Boundary Alignment & Consensus
 
 
 def test_video_multimodal_consensus_boosts_confidence():
@@ -221,7 +221,7 @@ def test_partial_modality_video_elements_work_gracefully():
     assert "ocr_change" not in cand.signals
 
 
-# ───────── 5. Conversational Knowledge Units ─────────
+# 5. Conversational Knowledge Units
 
 
 def test_classify_conversational_question_answer():
@@ -272,7 +272,7 @@ def test_classify_conversational_action_item():
     assert meta.get("has_action_item") is True
 
 
-# ───────── 6. Adaptive Granularity & Hierarchical Units ─────────
+# 6. Adaptive Granularity & Hierarchical Units
 
 
 def test_chunking_attaches_adaptive_granularity_metadata():
@@ -321,7 +321,7 @@ def test_hierarchical_knowledge_unit_linking():
             )
 
 
-# ───────── 7. Context Completeness Scoring ─────────
+# 7. Context Completeness Scoring
 
 
 def test_context_completeness_detects_missing_context():
@@ -358,7 +358,7 @@ def test_context_completeness_enriches_self_contained_unit():
     assert not situated_unit.missing_context
 
 
-# ───────── 8. Evaluation Framework Metrics ─────────
+# 8. Evaluation Framework Metrics
 
 
 def test_evaluation_metrics_framework():

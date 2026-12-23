@@ -183,7 +183,7 @@ def score_document(path: str, fixed: ArmScore, cleave: ArmScore) -> None:
             )
 
 
-# ───────── Universal Boundary & Retrieval Evaluation Metrics ─────────
+# Universal Boundary & Retrieval Evaluation Metrics
 
 
 def boundary_coherence_score(units: list, graph: ContextGraph) -> float:

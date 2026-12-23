@@ -103,7 +103,7 @@ def _route(p: Profile) -> tuple[str, str]:
     return "paragraph_fallback", base_reason + ", packing at paragraph boundaries"
 
 
-# ───────── cut selection with universal boundary engine and hard vetoes ─────────
+# Cut selection with universal boundary engine and hard vetoes
 
 
 @dataclass(slots=True)
@@ -135,7 +135,7 @@ def _caption_pair(a: ContentElement, b: ContentElement, graph: ContextGraph) -> 
     return None
 
 
-# ───────── escalation (flags only — executing LLM calls is a stretch stage) ─────────
+# Escalation (flags only — executing LLM calls is a stretch stage)
 
 
 def anaphora_rate(text: str) -> float:

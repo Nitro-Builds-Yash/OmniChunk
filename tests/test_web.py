@@ -15,7 +15,7 @@ import pytest
 from cleave.web import jobs as jobs_mod
 from cleave.web.uploads import MAX_FILES, safe_upload_name
 
-# ───────── filename sanitisation ─────────
+# Filename sanitisation
 
 
 @pytest.mark.parametrize(
@@ -42,7 +42,7 @@ def test_upload_name_is_length_bounded():
     assert len(safe_upload_name("x" * 500 + ".pdf", 0)) <= 120
 
 
-# ───────── upload route ─────────
+# Upload route
 
 
 def _upload(client, filename: str, content: bytes = b"# hello\n\nsome text\n"):
@@ -91,7 +91,7 @@ def test_too_many_files_is_rejected_before_anything_is_written(client, tmp_data_
     assert not list(tmp_data_dir.rglob("*.txt"))
 
 
-# ───────── artifact routes ─────────
+# Artifact routes
 
 
 @pytest.mark.parametrize(
@@ -127,7 +127,7 @@ def test_artifact_route_serves_a_real_job(client, tmp_data_dir):
     assert resp.json() == [{"id": "ku_0000"}]
 
 
-# ───────── resilience of the read paths ─────────
+# Resilience of the read paths
 
 
 def test_homepage_survives_a_corrupt_scorecard(client, tmp_path, monkeypatch):
@@ -161,7 +161,7 @@ def test_results_tolerate_a_profile_without_totals(client, tmp_data_dir):
     assert client.get(f"/jobs/{job.id}/results").status_code == 200
 
 
-# ───────── the rest of the surface ─────────
+# The rest of the surface
 
 
 def test_health_reports_the_selected_provider(client):
@@ -211,7 +211,7 @@ def test_rehydrate_skips_a_corrupt_profile_without_crashing(tmp_data_dir):
     assert "bad0000000" not in jobs_mod.JOBS
 
 
-# ───────── image uploads & export formats ─────────
+# Image uploads & export formats
 
 
 def test_image_uploads_are_accepted(client, tmp_data_dir, monkeypatch):
@@ -243,7 +243,7 @@ def test_export_formats_return_structured_payloads(client, tmp_data_dir):
     ]
     (job.dir / "units.json").write_text(json.dumps(sample_units))
 
-    # 1. LangChain export
+    # LangChain export
     lc_resp = client.get(f"/api/jobs/{job.id}/export?format=langchain")
     assert lc_resp.status_code == 200
     lc_data = lc_resp.json()
@@ -251,7 +251,7 @@ def test_export_formats_return_structured_payloads(client, tmp_data_dir):
     assert "page_content" in lc_data[0]
     assert lc_data[0]["metadata"]["id"] == "ku_0001"
 
-    # 2. LlamaIndex export
+    # LlamaIndex export
     llama_resp = client.get(f"/api/jobs/{job.id}/export?format=llamaindex")
     assert llama_resp.status_code == 200
     llama_data = llama_resp.json()
@@ -259,13 +259,13 @@ def test_export_formats_return_structured_payloads(client, tmp_data_dir):
     assert llama_data[0]["id_"] == "ku_0001"
     assert llama_data[0]["relationships"]["references"] == "ku_0002"
 
-    # 3. Qdrant export
+    # Qdrant export
     qdrant_resp = client.get(f"/api/jobs/{job.id}/export?format=qdrant")
     assert qdrant_resp.status_code == 200
     qdrant_data = qdrant_resp.json()
     assert qdrant_data[0]["payload"]["document"] == sample_units[0]["embed_text"]
 
-    # 4. Chroma export
+    # Chroma export
     chroma_resp = client.get(f"/api/jobs/{job.id}/export?format=chroma")
     assert chroma_resp.status_code == 200
     chroma_data = chroma_resp.json()
