@@ -3,7 +3,7 @@
 # ── Rust extension: built once, installed as a wheel ──
 # Built on the same Python as the app image: the abi3-py312 wheel needs a
 # Python >= 3.12 at build time, which the rust base image doesn't guarantee.
-FROM python:3.12-slim AS rust-builder
+FROM python:3.14-slim AS rust-builder
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl build-essential \
  && rm -rf /var/lib/apt/lists/* \
@@ -12,9 +12,9 @@ ENV PATH="/root/.cargo/bin:$PATH"
 RUN pip install --no-cache-dir "maturin>=1.7,<2"
 WORKDIR /src
 COPY rust/cleave_core ./
-RUN maturin build --release -i python3.12 -o /wheels
+RUN maturin build --release -i python3.14 -o /wheels
 
-FROM python:3.12-slim AS base
+FROM python:3.14-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-ins
 COPY cleave ./cleave
 COPY README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
-# abi3 wheel: built against the builder's Python, loads on any CPython ≥ 3.12.
+# abi3 wheel: built on the same Python as this stage; loads on any CPython ≥ 3.12.
 COPY --from=rust-builder /wheels /wheels
 RUN uv pip install --python /app/.venv/bin/python /wheels/*.whl && rm -rf /wheels
 

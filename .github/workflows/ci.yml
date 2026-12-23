@@ -7,6 +7,13 @@ on:
 
 jobs:
   check:
+    # Oldest and newest supported Python. 3.15 waits on wheels for the PDF
+    # stack (pandas, torch).
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    name: check (py${{ matrix.python }})
     runs-on: ubuntu-latest
     env:
       # No provider probe reaches the network, and no paid call can be made.
@@ -16,8 +23,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.12
-      - run: uv sync --all-groups
+      - run: uv python install ${{ matrix.python }}
+      - run: uv sync --all-groups --python ${{ matrix.python }}
       - name: cache models (Docling, RapidOCR, MiniLM, tiktoken)
         uses: actions/cache@v6
         with:
@@ -25,8 +32,8 @@ jobs:
             ~/.cache/huggingface
             ~/.cache/docling
             ~/.cache/tiktoken
-            .venv/lib/python3.12/site-packages/rapidocr/models
-          key: models-${{ hashFiles('uv.lock') }}
+            .venv/lib/python${{ matrix.python }}/site-packages/rapidocr/models
+          key: models-py${{ matrix.python }}-${{ hashFiles('uv.lock') }}
       - name: lint
         run: uv run ruff check .
       - name: typecheck
@@ -41,7 +48,7 @@ jobs:
         run: uv run cleave eval-retrieval benchmarks/qa_fixtures.jsonl -o retrieval_scorecard.json
       - uses: actions/upload-artifact@v7
         with:
-          name: retrieval-scorecard
+          name: retrieval-scorecard-py${{ matrix.python }}
           path: retrieval_scorecard.json
 
   rust:
@@ -65,7 +72,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.12
+      - run: uv python install 3.14
       - run: uv sync --all-groups
       - name: build extension
         run: uv run maturin develop -r -m rust/cleave_core/Cargo.toml

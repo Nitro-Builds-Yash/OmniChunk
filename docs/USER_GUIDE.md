@@ -23,7 +23,8 @@ carrying its context and a short explanation of why it was cut where it was.
 
 ### Requirements
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/). Everything else installs itself.
+Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). The repo pins 3.14 in `.python-version`, and uv
+installs it for you; everything else installs itself.
 
 ### Start
 

@@ -24,7 +24,7 @@ services:
 
   qdrant:
     profiles: [infra]
-    image: qdrant/qdrant:v1.12.4
+    image: qdrant/qdrant:v1.21.0
     container_name: cleave-qdrant
     restart: unless-stopped
     ports:
@@ -49,7 +49,7 @@ services:
 
   redpanda:
     profiles: [infra]
-    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    image: docker.redpanda.com/redpandadata/redpanda:v26.2.2
     container_name: cleave-redpanda
     restart: unless-stopped
     ports:
@@ -68,7 +68,7 @@ services:
 
   neo4j:
     profiles: [infra]
-    image: neo4j:5-community
+    image: neo4j:2026.11.0-community
     container_name: cleave-neo4j
     restart: unless-stopped
     ports:
