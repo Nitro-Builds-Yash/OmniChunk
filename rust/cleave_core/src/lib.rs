@@ -337,7 +337,7 @@ mod py {
     #[pyfunction]
     #[pyo3(name = "tokenize_many")]
     fn py_tokenize_many(py: Python<'_>, texts: Vec<String>) -> Vec<Vec<String>> {
-        py.allow_threads(|| texts.par_iter().map(|t| tokenize(t)).collect())
+        py.detach(|| texts.par_iter().map(|t| tokenize(t)).collect())
     }
 
     #[pyfunction]
@@ -349,13 +349,13 @@ mod py {
     #[pyfunction]
     #[pyo3(name = "approx_count")]
     fn py_approx_count(py: Python<'_>, text: String) -> usize {
-        py.allow_threads(|| approx_count(&text))
+        py.detach(|| approx_count(&text))
     }
 
     #[pyfunction]
     #[pyo3(name = "fixed_windows", signature = (text, size=512, overlap=64))]
     fn py_fixed_windows(py: Python<'_>, text: String, size: usize, overlap: usize) -> Vec<String> {
-        py.allow_threads(|| fixed_windows(&text, size, overlap))
+        py.detach(|| fixed_windows(&text, size, overlap))
     }
 
     #[pyfunction]
@@ -365,7 +365,7 @@ mod py {
         texts: Vec<String>,
         threshold: f64,
     ) -> Vec<Vec<usize>> {
-        py.allow_threads(|| near_duplicate_groups(&texts, threshold))
+        py.detach(|| near_duplicate_groups(&texts, threshold))
     }
 
     #[pyfunction]
@@ -374,7 +374,7 @@ mod py {
         minhash(&shingles(&tokenize(text), 5)).map(|s| s.to_vec())
     }
 
-    /// BM25 index built from raw texts (tokenized in parallel, GIL released).
+    /// BM25 index built from raw texts (tokenized in parallel, GIL detached).
     #[pyclass(name = "BM25", frozen)]
     struct PyBm25 {
         inner: Bm25,
@@ -386,7 +386,7 @@ mod py {
         #[pyo3(signature = (texts, k1=1.5, b=0.75))]
         fn new(py: Python<'_>, texts: Vec<String>, k1: f64, b: f64) -> Self {
             PyBm25 {
-                inner: py.allow_threads(|| Bm25::from_texts(&texts, k1, b)),
+                inner: py.detach(|| Bm25::from_texts(&texts, k1, b)),
             }
         }
 
@@ -394,7 +394,7 @@ mod py {
         #[pyo3(signature = (docs, k1=1.5, b=0.75))]
         fn from_tokens(py: Python<'_>, docs: Vec<Vec<String>>, k1: f64, b: f64) -> Self {
             PyBm25 {
-                inner: py.allow_threads(|| Bm25::from_tokens(docs, k1, b)),
+                inner: py.detach(|| Bm25::from_tokens(docs, k1, b)),
             }
         }
 
@@ -404,11 +404,11 @@ mod py {
 
         /// Scores for every document; `query` is a list of tokens.
         fn scores(&self, py: Python<'_>, query: Vec<String>) -> Vec<f64> {
-            py.allow_threads(|| self.inner.scores(&query))
+            py.detach(|| self.inner.scores(&query))
         }
 
         fn top_k(&self, py: Python<'_>, query: Vec<String>, k: usize) -> Vec<(usize, f64)> {
-            py.allow_threads(|| self.inner.top_k(&query, k))
+            py.detach(|| self.inner.top_k(&query, k))
         }
 
         /// Many queries (raw strings) in parallel across cores.
@@ -418,7 +418,7 @@ mod py {
             queries: Vec<String>,
             k: usize,
         ) -> Vec<Vec<(usize, f64)>> {
-            py.allow_threads(|| {
+            py.detach(|| {
                 queries
                     .par_iter()
                     .map(|q| self.inner.top_k(&tokenize(q), k))

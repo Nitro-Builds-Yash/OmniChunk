@@ -17,23 +17,6 @@ need AI enrichment — so intelligence is spent only where it changes the answer
 
 ---
 
-## 🎨 New UI & Typography Upgrades
-
-The web interface now features an **Aurora Glass Design System** and dynamic customization directly in the header:
-
-- **Typography System & Live Switcher:**
-  - **Plus Jakarta Sans** (Modern tech sans-serif, default)
-  - **Outfit** (Futuristic geometric display font for high-impact titles)
-  - **Space Grotesk** (Cybernetic clean display style)
-  - **JetBrains Mono** (Precision token metering and provenance hashes)
-  - *Includes an in-header Font Switcher (`Jakarta` · `Outfit` · `Grotesk`) persisted in localStorage!*
-- **Brand Identity Switcher:** Allows live switching between **OmniChunk**, **NexusChunk**, **SynapseSplit**, **AetherCleave**, or classic **Cleave**.
-- **Aurora Glass Aesthetic:** Obsidian backdrop (`#070A12`) with ambient radial light leaks in electric cyan, indigo, and violet.
-- **Glassmorphic Components:** Frosted glass cards (`backdrop-blur-2xl`), luminous 1px borders, and glowing button hover states.
-- **Interactive Staging & Pipeline:** Drag & drop zone with modality badges (`PDF`, `DOCX`, `XLSX`, `CSV`, `Audio`, `Video`), multi-file queue, and animated multi-color progress pipeline.
-
----
-
 ## How it works
 
 ```
@@ -83,6 +66,22 @@ Or with Docker (set `CLEAVE_API_KEY` in `.env` first — the container listens o
 docker compose up                    # Cleave alone
 docker compose --profile infra up    # + Qdrant, MinIO, Redpanda, Neo4j
 ```
+
+## The web interface
+
+The UI uses an **Aurora Glass** design system, with live customisation in the header:
+
+- **Typography System & Live Switcher:**
+  - **Plus Jakarta Sans** (Modern tech sans-serif, default)
+  - **Outfit** (Futuristic geometric display font for high-impact titles)
+  - **Space Grotesk** (Cybernetic clean display style)
+  - **JetBrains Mono** (Precision token metering and provenance hashes)
+  - *Includes an in-header Font Switcher (`Jakarta` · `Outfit` · `Grotesk`) persisted in localStorage!*
+- **Brand Identity Switcher:** Allows live switching between **OmniChunk**, **NexusChunk**, **SynapseSplit**, **AetherCleave**, or classic **Cleave**.
+- **Aurora Glass Aesthetic:** Obsidian backdrop (`#070A12`) with ambient radial light leaks in electric cyan, indigo, and violet.
+- **Glassmorphic Components:** Frosted glass cards (`backdrop-blur-2xl`), luminous 1px borders, and glowing button hover states.
+- **Interactive Staging & Pipeline:** Drag & drop zone with modality badges (`PDF`, `DOCX`, `XLSX`, `CSV`, `Audio`, `Video`), multi-file queue, and animated multi-color progress pipeline.
+
 
 ## Make it fast (optional Rust core)
 
