@@ -1,4 +1,4 @@
-"""Comprehensive tests for Universal Boundary Decision Engine capabilities.
+"""Tests for the universal boundary decision engine.
 
 Tests cover:
 1. Universal Boundary Candidate generation & multi-modal signals
