@@ -1,578 +1,206 @@
 {% extends "base.html" %}
+{% block title %}OmniChunk: see where your documents get cut{% endblock %}
 
 {% block body %}
-<main class="mx-auto max-w-4xl px-6 py-12 sm:py-16 space-y-20">
+{% set active = providers | selectattr("active") | list %}
+{% set available = providers | selectattr("available") | list %}
+{% set llm = (active or available or [none])[0] %}
 
-  <!-- ── 1. Hero Upload Section ────────────────────────────────────────────── -->
-  <section id="workspace" class="space-y-8">
-    
-    <!-- Hero Header with Badges -->
-    <div class="text-center space-y-4 max-w-2xl mx-auto">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-purple-500/10 border border-indigo-500/20 text-xs text-indigo-300 font-medium">
-        <span class="flex h-2 w-2 rounded-full bg-cyan-400 animate-ping"></span>
-        <span>Universal Multi-Modal Structure Engine</span>
-        <span class="text-indigo-400">·</span>
-        <span class="text-white/80">Deterministic Routing</span>
-      </div>
+<main class="mx-auto max-w-[1360px] px-5 sm:px-8 pt-12 pb-6">
+  <div class="grid gap-x-12 gap-y-14 grid-cols-[minmax(0,1fr)] lg:grid-cols-12 items-start">
 
-      <h1 class="display-title text-white tracking-tight">
-        Understand information <span class="gradient-text">before you cut it</span>
-      </h1>
-      <p class="text-base sm:text-lg text-[color:var(--text-secondary)] leading-relaxed font-normal">
-        Transform documents, audio, tables, and media into context-preserved knowledge units.
-        Never sever a table header, orphan a caption, or lose heading ancestry again.
+    <!-- Upload: the headline and the sheet waiting to be cut -->
+    <section id="upload" class="lg:col-span-7" aria-labelledby="upload-title">
+      <h1 id="upload-title" class="display text-[38px] sm:text-[56px] max-w-[17ch]">Drop in a document. See where it gets cut, and why.</h1>
+      <p class="mt-5 max-w-[60ch] text-[17px] on-mat-quiet">
+        OmniChunk reads the structure first, then splits PDFs, Office files, spreadsheets and recordings
+        into retrieval-ready chunks. Tables keep their headers, figures keep their captions, and every cut
+        comes with its reason.
       </p>
-    </div>
 
-    <!-- Upload Form -->
-    <form action="/api/jobs" method="post" enctype="multipart/form-data" id="upload-form" class="space-y-8" novalidate>
-      
-      <!-- High-Tech Drag & Drop Upload Zone -->
-      <div class="surface-card p-10 sm:p-14 text-center cursor-pointer border-dashed border-2 border-white/10 hover:border-indigo-500 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 bg-[color:var(--bg-surface)]/60 relative overflow-hidden group rounded-[var(--radius-lg)]" id="drop-zone">
-        
-        <!-- Subtle background shimmer -->
-        <div class="absolute inset-0 bg-gradient-to-b from-indigo-500/[0.03] to-transparent pointer-events-none"></div>
+      <form action="/api/jobs" method="post" enctype="multipart/form-data" id="upload-form" class="mt-9">
+        <div class="crop">
+          <div class="paper p-6 sm:p-8">
+            <label for="file-input" id="drop-zone"
+                   class="block rounded-[3px] border-2 border-dashed border-[color:var(--edge)] px-6 py-9 text-center cursor-pointer hover:border-[color:var(--ink)]">
+              <span class="block text-[19px] h-sec">Drop files here, or <span class="underline underline-offset-4 decoration-2 decoration-[color:var(--signal)]">choose files</span></span>
+              <span class="mt-2 block text-[14px] paper-quiet">PDF, Word, PowerPoint, Excel, CSV, HTML, Markdown, images, audio and video. Up to 20 files, 50&nbsp;MB&nbsp;each.</span>
+              <input type="file" name="files" id="file-input" multiple required class="sr-only"
+                     accept=".pdf,.docx,.pptx,.xlsx,.csv,.html,.htm,.md,.txt,.png,.jpg,.jpeg,.webp,.tiff,.bmp,.mp3,.m4a,.wav,.aac,.flac,.ogg,.mp4,.mov,.mkv,.webm,.avi,.json">
+            </label>
 
-        <input type="file" name="files" required id="file-input" multiple
-               accept=".pdf,.docx,.pptx,.xlsx,.csv,.md,.txt,.html,.mp3,.m4a,.wav,.flac,.mp4,.mov,.mkv,.webm,.avi,.json"
-               class="hidden">
+            <ul id="file-list" class="mt-4 space-y-1.5 empty:hidden" aria-live="polite"></ul>
 
-        <div class="flex flex-col items-center justify-center space-y-4 max-w-md mx-auto relative z-10">
-          
-          <!-- Upload Icon with Glow Ring -->
-          <div class="h-16 w-16 rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 group-hover:border-indigo-500/50 group-hover:text-cyan-300 shadow-lg shadow-black/40 transition-all duration-300">
-            <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="2" x2="12" y2="15"></line>
-            </svg>
+            <fieldset class="mt-7">
+              <legend class="text-[15px] font-semibold">AI context for chunks that need it</legend>
+              <p class="mt-1 text-[14px] paper-quiet max-w-[62ch]">
+                A paragraph that says "as shown above" means little alone. A language model can add one line of context to chunks like that.
+              </p>
+              <div class="seg mt-3" role="radiogroup" aria-label="AI context">
+                <input type="radio" id="llm-off" name="use_llm" value="false" {{ 'checked' if not llm or not llm.available }}>
+                <label for="llm-off">Off: local only, free</label>
+                <input type="radio" id="llm-on" name="use_llm" value="true" {{ 'checked' if llm and llm.available }}>
+                <label for="llm-on">On{% if llm and llm.available %}: {{ llm.label }}{% if llm.cost == "paid" %} (paid){% endif %}{% endif %}</label>
+              </div>
+              {% if not llm or not llm.available %}
+              <p class="mt-2 text-[13px] paper-quiet">No language model is configured, so "On" will skip enrichment. Set one up in <code class="mono">.env</code>.</p>
+              {% endif %}
+            </fieldset>
+
+            <div class="mt-7 flex flex-wrap items-center gap-4">
+              <button type="submit" id="submit-btn" class="btn btn-ink text-[15px] px-5 py-3" disabled>Choose files to start</button>
+              <span class="text-[13px] paper-quiet">You'll see progress, then every chunk with the reason it was cut.</span>
+            </div>
           </div>
-
-          <!-- Directives -->
-          <div class="space-y-2">
-            <p class="text-base sm:text-lg font-semibold text-white">
-              Drop files here, or <span class="text-indigo-400 group-hover:text-cyan-300 underline underline-offset-4 font-bold transition-colors" id="browse-btn">browse your device</span>
-            </p>
-            <p class="text-xs text-[color:var(--text-muted)] tracking-wide">
-              Supported modalities: Structured Documents, Spreadsheets, Speech & Media
-            </p>
-          </div>
-
-          <!-- Modality badges -->
-          <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2">
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">PDF</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">DOCX</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">XLSX</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">CSV</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">Audio (STT)</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">Video</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-slate-300 font-mono">Markdown</span>
-          </div>
-
         </div>
+      </form>
+    </section>
+
+    <div class="lg:col-span-5 lg:pt-2">{% include "_specimen.html" %}</div>
+  </div>
+
+    <!-- Recent jobs: what you come back to -->
+    <section id="jobs" class="mt-16 grid gap-x-12 gap-y-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-12 items-start" aria-labelledby="jobs-title">
+      <div class="paper lg:col-span-7">
+        <div class="flex items-baseline justify-between px-5 pt-4 pb-3">
+          <h2 id="jobs-title" class="h-sec text-[18px]">Recent jobs</h2>
+          {% if jobs %}<span class="text-[13px] paper-quiet">{{ jobs | length }} total</span>{% endif %}
+        </div>
+        <hr>
+        {% if jobs %}
+        <ul>
+          {% for j in jobs[:6] %}{% include "_job_row.html" %}{% endfor %}
+        </ul>
+        {% if jobs | length > 6 %}
+        <details>
+          <summary class="cursor-pointer px-5 py-3 text-[14px] font-semibold border-t border-[color:var(--edge)]">Show {{ jobs | length - 6 }} more</summary>
+          <ul>{% for j in jobs[6:] %}{% include "_job_row.html" %}{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% else %}
+        <p class="px-5 py-6 text-[14px] paper-quiet">No jobs yet. Your first upload will appear here.</p>
+        {% endif %}
       </div>
 
-      <!-- Selected Files Queue (Progressively Revealed) -->
-      <div id="file-queue-container" class="surface-elevated p-4 hidden space-y-3 border border-indigo-500/20 shadow-lg">
-        <div class="flex items-center justify-between text-xs pb-2 border-b border-[color:var(--border-subtle)]">
-          <div class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
-            <span class="font-bold text-white uppercase tracking-wider text-[11px]" id="queue-count">Selected Files</span>
-          </div>
-          <button type="button" id="clear-queue-btn" class="text-xs text-[color:var(--text-muted)] hover:text-rose-400 transition-colors">Clear all</button>
-        </div>
-        <ul id="file-queue-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
-          <!-- Populated dynamically via JS -->
+      {% if usage and usage.by_model %}
+      {% set maxc = usage.by_model | map(attribute='calls') | max %}
+      <div class="paper lg:col-span-5 px-5 py-4">
+        <h2 class="h-sec text-[18px]">Model use on this install</h2>
+        <p class="mt-1 text-[14px] paper-quiet">
+          {{ usage.totals.calls }} calls, {{ "{:,}".format(usage.totals.in_tokens) }} tokens in,
+          ${{ "%.4f" | format(usage.totals.cost_usd) }} spent.
+        </p>
+        <ul class="mt-3 space-y-2">
+          {% for m in usage.by_model %}
+          <li class="text-[14px]">
+            <div class="flex justify-between gap-3">
+              <span class="mono text-[13px] truncate">{{ m.model }}</span>
+              <span class="shrink-0">{{ m.calls }} calls, {{ "free" if m.local else "$%.4f" | format(m.cost_usd) }}</span>
+            </div>
+            <div class="mt-1 h-1.5 rounded-full bg-[color:var(--paper-alt)]" aria-hidden="true">
+              <div class="h-1.5 rounded-full {{ 'bg-[color:var(--mat)]' if m.local else 'bg-[color:var(--ink)]' }}" style="width: {{ (100 * m.calls / maxc) | round(1) if maxc else 0 }}%"></div>
+            </div>
+          </li>
+          {% endfor %}
         </ul>
       </div>
+      {% endif %}
+    </section>
 
-      <!-- ── 2. Processing Mode (3 Modern Selectable Cards) ────────────────── -->
-      <div class="space-y-3 pt-2">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-bold uppercase tracking-wider text-[color:var(--text-muted)] block">
-            Select Processing Strategy
-          </label>
-          <span class="text-[11px] text-indigo-400 font-mono">Deterministic Profile → Route</span>
-        </div>
-        
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          
-          <!-- Fast Mode -->
-          <div class="mode-card surface-card p-4 cursor-pointer relative space-y-2 hover:border-slate-500 transition-all duration-200" data-mode="fast">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-white flex items-center gap-1.5">
-                <span>⚡</span> Fast Local
-              </span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 font-mono">Tier 0</span>
-            </div>
-            <p class="text-xs text-[color:var(--text-secondary)] leading-relaxed">
-              Pure deterministic structure extraction. Zero API costs, instant processing.
-            </p>
-          </div>
-
-          <!-- Adaptive Mode (Default / Recommended) -->
-          <div class="mode-card surface-card p-4 cursor-pointer relative space-y-2 border-indigo-500 bg-indigo-950/25 shadow-md shadow-indigo-500/10 glow-border" data-mode="adaptive">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-white flex items-center gap-1.5">
-                <span>✨</span> Adaptive
-              </span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase tracking-wider">Recommended</span>
-            </div>
-            <p class="text-xs text-[color:var(--text-secondary)] leading-relaxed">
-              Auto-profiler selects structural, tabular, temporal, or paragraph routing.
-            </p>
-          </div>
-
-          <!-- Deep Analysis Mode -->
-          <div class="mode-card surface-card p-4 cursor-pointer relative space-y-2 hover:border-slate-500 transition-all duration-200" data-mode="deep">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-white flex items-center gap-1.5">
-                <span>🔬</span> Deep Cognitive
-              </span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono">Tier 2</span>
-            </div>
-            <p class="text-xs text-[color:var(--text-secondary)] leading-relaxed">
-              Maximum contextual graph linking with selective LLM situating enrichment.
-            </p>
-          </div>
-
-        </div>
-        <input type="hidden" name="mode" id="mode-input" value="adaptive">
-        <input type="hidden" name="use_llm" id="use-llm-field" value="true">
-      </div>
-
-      <!-- ── 3. Collapsible Advanced Options ───────────────────────────────── -->
-      <details class="group surface-card p-4 text-xs transition-all duration-200">
-        <summary class="cursor-pointer font-medium text-[color:var(--text-secondary)] hover:text-white flex items-center justify-between list-none">
-          <span class="flex items-center gap-2">
-            <svg viewBox="0 0 16 16" class="h-3.5 w-3.5 text-indigo-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M6 3l5 5-5 5"/>
-            </svg>
-            <span class="font-semibold text-white">Pipeline Guardrails & Relationship Rules</span>
-          </span>
-          <span class="text-[11px] text-indigo-400 font-mono">Fine-tune Rules</span>
-        </summary>
-        
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 mt-3 border-t border-[color:var(--border-subtle)] text-[color:var(--text-secondary)]">
-          <label class="flex items-center gap-2.5 cursor-pointer hover:text-white transition-colors">
-            <input type="checkbox" checked class="rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-0">
-            <span>Extract tables & repeat schema headers per split</span>
-          </label>
-          <label class="flex items-center gap-2.5 cursor-pointer hover:text-white transition-colors">
-            <input type="checkbox" checked class="rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-0">
-            <span>Reconstruct hierarchical heading ancestry (H1–H6)</span>
-          </label>
-          <label class="flex items-center gap-2.5 cursor-pointer hover:text-white transition-colors">
-            <input type="checkbox" checked class="rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-0">
-            <span>Veto cuts separating captions from visual figures</span>
-          </label>
-          <label class="flex items-center gap-2.5 cursor-pointer hover:text-white transition-colors">
-            <input type="checkbox" id="situating-context-toggle" checked class="rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-0">
-            <span>Trigger selective situating context summaries</span>
-          </label>
-        </div>
-      </details>
-
-      <!-- ── 4. Primary Action Button ──────────────────────────────────────── -->
-      <div class="text-center pt-2 space-y-3">
-        <button type="submit" id="submit-btn" class="btn-primary-action w-full sm:w-auto text-base">
-          <span id="btn-label">Analyze & Generate Knowledge</span>
-          <svg viewBox="0 0 16 16" class="h-4 w-4 ml-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 8h10M8.5 3.5L13 8l-4.5 4.5"/>
-          </svg>
-        </button>
-        <p class="text-xs text-[color:var(--text-muted)]">
-          Each generated unit carries its complete heading path, relationship graph, and audit receipt.
-        </p>
-      </div>
-
-    </form>
-
-  </section>
-
-  <!-- ── 5. Spend & Model Metering Section ─────────────────────────────────── -->
-  <section id="spend" class="pt-8 border-t border-[color:var(--border-subtle)] space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Transparency & Cost Audit</div>
-        <h2 class="section-title text-white mt-0.5">Where the tokens go</h2>
-        <p class="text-xs text-[color:var(--text-secondary)] mt-1 max-w-2xl leading-relaxed">
-          Every model call is metered by model, tokens in/out, and exact cost. Zero-cost local routes run in tandem.
-        </p>
-      </div>
-      <a href="/api/usage" target="_blank" rel="noopener" class="btn-subtle mono !text-xs self-start sm:self-auto">
-        api/usage
-      </a>
-    </div>
-
-    <!-- Active Providers Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-      {% for p in providers %}
-      <div class="surface-card p-3.5 flex items-center justify-between gap-3 {{ 'border-indigo-500 bg-indigo-950/20 shadow-sm' if p.active else '' }}">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="h-1.5 w-1.5 rounded-full {{ 'bg-emerald-400' if p.available else 'bg-slate-600' }}"></span>
-            <span class="text-xs font-semibold text-white truncate">{{ p.label }}</span>
-            {% if p.active %}
-            <span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-semibold">active</span>
-            {% endif %}
-          </div>
-          <div class="mono text-[11px] text-[color:var(--text-muted)] truncate mt-0.5">{{ p.model }}</div>
-        </div>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded {{ 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20' if p.cost == 'free' else 'bg-white/[0.04] text-[color:var(--text-secondary)] border border-white/10' }}">
-          {{ p.cost }}
-        </span>
-      </div>
-      {% endfor %}
-    </div>
-
-    <!-- Cumulative Metrics & Breakdown -->
-    {% if usage and usage.by_model %}
-    <div class="surface-card p-6 space-y-6">
-      
-      <!-- 4-Stat Row -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-        <div class="space-y-1">
-          <div class="stat text-2xl font-extrabold text-white font-mono">${{ "%.4f" | format(usage.totals.cost_usd) }}</div>
-          <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider font-semibold">Lifetime Cost</div>
-        </div>
-        <div class="space-y-1">
-          <div class="stat text-2xl font-extrabold text-white font-mono">{{ usage.totals.calls }}</div>
-          <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider font-semibold">Model Calls</div>
-        </div>
-        <div class="space-y-1">
-          <div class="stat text-2xl font-extrabold text-white font-mono">{{ "{:,}".format(usage.totals.in_tokens) }}</div>
-          <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider font-semibold">Tokens In</div>
-        </div>
-        <div class="space-y-1">
-          <div class="stat text-2xl font-extrabold text-emerald-400 font-mono">{{ usage.totals.local_calls }} / {{ usage.totals.paid_calls }}</div>
-          <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider font-semibold">Free / Paid</div>
-        </div>
-      </div>
-
-      <!-- Model Breakdown Bars -->
-      <div class="border-t border-[color:var(--border-subtle)] pt-4 space-y-3">
-        {% set maxc = usage.by_model | map(attribute='cost_usd') | max %}
-        {% for m in usage.by_model %}
-        <div class="space-y-1">
-          <div class="flex items-center justify-between text-xs font-mono">
-            <span class="text-white flex items-center gap-1.5">
-              {{ m.model }}
-              {% if m.local %}<span class="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-1.5 py-0.2 rounded">local</span>{% endif %}
-            </span>
-            <span class="text-[color:var(--text-muted)]">
-              {{ m.calls }} calls · {{ "{:,}".format(m.in_tokens) }} in · 
-              <span class="{{ 'text-emerald-400' if m.local else 'text-indigo-400' }} font-semibold">
-                {{ "free" if m.local else "$%.4f" | format(m.cost_usd) }}
-              </span>
-            </span>
-          </div>
-          <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-            <div class="h-full rounded-full transition-all duration-500 {{ 'bg-emerald-400' if m.local else 'bg-indigo-500' }}"
-                 style="width: {{ (100 * m.cost_usd / maxc) if maxc else 5 }}%"></div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-
-    </div>
-    {% endif %}
-
-  </section>
-
-  <!-- ── 6. Evidence & Context Preservation Benchmark ──────────────────────── -->
+  <!-- Evidence -->
   {% if scorecard %}
-  {% set delta = (scorecard.cleave.cps_pct or 0) - (scorecard.fixed.cps_pct or 0) %}
-  <section id="evidence" class="pt-8 border-t border-[color:var(--border-subtle)] space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-      <div>
-        <h2 class="section-title text-white">Context Preservation Evidence</h2>
-        <p class="text-xs text-[color:var(--text-secondary)] mt-1">
-          Empirical comparison against a standard 512-token fixed baseline.
-        </p>
-      </div>
-      <span class="text-xs font-mono text-[color:var(--text-muted)]">data/scorecard.json</span>
+  <section id="evidence" class="mt-20" aria-labelledby="evidence-title">
+    <h2 id="evidence-title" class="h-sec text-[28px]">What a fixed 512-token splitter loses</h2>
+    <p class="mt-2 max-w-[70ch] on-mat-quiet">
+      Measured on {{ scorecard.documents | join(" and ") }}: how often each approach keeps related content
+      in the same chunk. The baseline is {{ scorecard.baseline }}.
+    </p>
+    <div class="paper mt-6 overflow-x-auto">
+      <table class="w-full text-[15px]">
+        <thead>
+          <tr class="text-left border-b border-[color:var(--edge)]">
+            <th scope="col" class="px-5 py-3 font-semibold">Kept together</th>
+            <th scope="col" class="px-5 py-3 font-semibold">OmniChunk</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Fixed 512 tokens</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in scorecard.cleave.metrics %}
+          {% set f = scorecard.fixed.metrics[loop.index0] %}
+          <tr class="border-b border-[color:var(--edge)]">
+            <th scope="row" class="px-5 py-3 font-normal text-left">{{ m.name | capitalize }}</th>
+            <td class="px-5 py-3"><strong>{{ m.preserved }} of {{ m.total }}</strong></td>
+            <td class="px-5 py-3 paper-quiet">{{ f.preserved }} of {{ f.total }}</td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <th scope="row" class="px-5 py-3 font-semibold text-left">Overall</th>
+            <td class="px-5 py-3"><strong class="text-[18px]">{{ scorecard.cleave.cps_pct }}%</strong></td>
+            <td class="px-5 py-3 paper-quiet text-[18px]">{{ scorecard.fixed.cps_pct }}%</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div class="surface-card p-5 space-y-2 border-indigo-500/40 bg-indigo-950/20 shadow-md">
-        <div class="flex items-baseline justify-between">
-          <span class="text-sm font-bold text-white flex items-center gap-2">
-            <span class="brand-title">OmniChunk</span> Structure-Aware
-          </span>
-          <span class="stat text-2xl font-black text-cyan-400 font-mono">{{ scorecard.cleave.cps_pct }}%</span>
-        </div>
-        <p class="text-xs text-[color:var(--text-secondary)]">
-          Zero fragmented tables, visual captions anchored to figures, heading breadcrumbs preserved.
-        </p>
-      </div>
-
-      <div class="surface-card p-5 space-y-2 opacity-75">
-        <div class="flex items-baseline justify-between">
-          <span class="text-sm font-semibold text-[color:var(--text-secondary)]">Fixed-Token Baseline (512)</span>
-          <span class="stat text-2xl font-black text-[color:var(--text-muted)] font-mono">{{ scorecard.fixed.cps_pct }}%</span>
-        </div>
-        <p class="text-xs text-[color:var(--text-muted)]">
-          Blind token slicing isolates captions and severs multi-line tables mid-sentence.
-        </p>
-      </div>
-    </div>
+    <p class="mt-3 text-[13px] on-mat-quiet">Reproduce with <code class="mono">cleave eval</code>; the retrieval benchmark is <code class="mono">cleave eval-retrieval</code>.</p>
   </section>
   {% endif %}
-
-  <!-- ── 7. Processing Jobs History ────────────────────────────────────────── -->
-  <section id="jobs" class="pt-8 border-t border-[color:var(--border-subtle)] space-y-4">
-    <div class="flex items-center justify-between">
-      <h2 class="section-title text-white">Recent Processing Jobs</h2>
-      {% if jobs %}
-      <span class="text-xs text-indigo-400 font-mono">{{ jobs|length }} total jobs</span>
-      {% endif %}
-    </div>
-
-    {% if jobs %}
-    <div class="divide-y divide-[color:var(--border-subtle)]" id="jobs-list-container">
-      
-      <!-- First 5 Jobs Always Visible -->
-      {% for j in jobs[:5] %}
-      <div class="py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.03] px-3 rounded-[var(--radius-sm)] transition-colors">
-        <div class="min-w-0 flex items-center gap-3">
-          <div class="h-2.5 w-2.5 rounded-full {{ 'bg-emerald-400' if j.status=='done' else 'bg-rose-400' if j.status=='error' else 'bg-amber-400 animate-pulse' }}"></div>
-          <span class="text-sm font-semibold text-white truncate max-w-md">{{ j.filename }}</span>
-          <span class="mono text-xs text-[color:var(--text-muted)] hidden sm:inline">{{ j.id }}</span>
-        </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <span class="text-xs font-mono uppercase {{ 'text-emerald-400' if j.status=='done' else 'text-rose-400' if j.status=='error' else 'text-amber-400' }}">
-            {{ j.status }}
-          </span>
-          <a href="/jobs/{{ j.id }}" class="btn-subtle !py-1 !px-2.5 text-xs font-semibold">
-            Open →
-          </a>
-        </div>
-      </div>
-      {% endfor %}
-
-      <!-- Remaining Jobs (Revealed on 'Show More') -->
-      {% if jobs|length > 5 %}
-      <div id="extra-jobs" class="hidden divide-y divide-[color:var(--border-subtle)]">
-        {% for j in jobs[5:] %}
-        <div class="py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.03] px-3 rounded-[var(--radius-sm)] transition-colors">
-          <div class="min-w-0 flex items-center gap-3">
-            <div class="h-2.5 w-2.5 rounded-full {{ 'bg-emerald-400' if j.status=='done' else 'bg-rose-400' if j.status=='error' else 'bg-amber-400 animate-pulse' }}"></div>
-            <span class="text-sm font-semibold text-white truncate max-w-md">{{ j.filename }}</span>
-            <span class="mono text-xs text-[color:var(--text-muted)] hidden sm:inline">{{ j.id }}</span>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <span class="text-xs font-mono uppercase {{ 'text-emerald-400' if j.status=='done' else 'text-rose-400' if j.status=='error' else 'text-amber-400' }}">
-              {{ j.status }}
-            </span>
-            <a href="/jobs/{{ j.id }}" class="btn-subtle !py-1 !px-2.5 text-xs font-semibold">
-              Open →
-            </a>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-
-      <!-- Show More / Less Toggle Button -->
-      <div class="pt-3 text-center">
-        <button type="button" id="toggle-jobs-btn" class="btn-subtle text-xs font-medium">
-          <span>Show {{ jobs|length - 5 }} more jobs</span>
-          <svg viewBox="0 0 16 16" class="h-3.5 w-3.5 ml-1 transition-transform" id="toggle-jobs-icon" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 6l4 4 4-4"/>
-          </svg>
-        </button>
-      </div>
-      {% endif %}
-
-    </div>
-    {% else %}
-    <div class="surface-card p-10 text-center text-xs text-[color:var(--text-muted)] space-y-2">
-      <div class="text-sm font-medium text-slate-400">No jobs processed yet</div>
-      <p>Upload a PDF, document, spreadsheet, or audio file above to see knowledge units generated in real time.</p>
-    </div>
-    {% endif %}
-  </section>
-
 </main>
 
-<!-- ── Client Script: Interactive File Queue, Mode Cards, & Drag Effects ── -->
 <script>
 (() => {
-  // ── Mode Card Selection ──
-  const modeCards = document.querySelectorAll('.mode-card');
-  const modeInput = document.getElementById('mode-input');
-  const situatingToggle = document.getElementById('situating-context-toggle');
-  const useLlmField = document.getElementById('use-llm-field');
+  const input = document.getElementById('file-input');
+  const zone = document.getElementById('drop-zone');
+  const list = document.getElementById('file-list');
+  const submit = document.getElementById('submit-btn');
+  const form = document.getElementById('upload-form');
+  let files = [];
 
-  modeCards.forEach(card => {
-    card.addEventListener('click', () => {
-      modeCards.forEach(c => {
-        c.className = 'mode-card surface-card p-4 cursor-pointer relative space-y-2 hover:border-slate-500 transition-all duration-200';
-      });
-      card.className = 'mode-card surface-card p-4 cursor-pointer relative space-y-2 border-indigo-500 bg-indigo-950/25 shadow-md shadow-indigo-500/10 glow-border';
-      const m = card.dataset.mode;
-      if (modeInput) modeInput.value = m;
-      if (m === 'fast' && situatingToggle && useLlmField) {
-        situatingToggle.checked = false;
-        useLlmField.value = 'false';
-      } else if (situatingToggle && useLlmField) {
-        situatingToggle.checked = true;
-        useLlmField.value = 'true';
-      }
-    });
-  });
+  const size = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
 
-  if (situatingToggle && useLlmField) {
-    situatingToggle.addEventListener('change', (e) => {
-      useLlmField.value = e.target.checked ? 'true' : 'false';
-    });
-  }
-
-  // ── Show More / Less Jobs Toggle ──
-  const toggleJobsBtn = document.getElementById('toggle-jobs-btn');
-  const extraJobs = document.getElementById('extra-jobs');
-  const toggleJobsIcon = document.getElementById('toggle-jobs-icon');
-  
-  if (toggleJobsBtn && extraJobs) {
-    const remainingCount = {{ (jobs|length - 5) if jobs and jobs|length > 5 else 0 }};
-    let isExpanded = false;
-    
-    toggleJobsBtn.addEventListener('click', () => {
-      isExpanded = !isExpanded;
-      if (isExpanded) {
-        extraJobs.classList.remove('hidden');
-        toggleJobsBtn.querySelector('span').textContent = 'Show fewer jobs';
-        if (toggleJobsIcon) toggleJobsIcon.classList.add('rotate-180');
-      } else {
-        extraJobs.classList.add('hidden');
-        toggleJobsBtn.querySelector('span').textContent = `Show ${remainingCount} more jobs`;
-        if (toggleJobsIcon) toggleJobsIcon.classList.remove('rotate-180');
-      }
-    });
-  }
-
-  // ── File Queue & Drag/Drop ──
-  const dropZone = document.getElementById('drop-zone');
-  const fileInput = document.getElementById('file-input');
-  const browseBtn = document.getElementById('browse-btn');
-  const queueContainer = document.getElementById('file-queue-container');
-  const queueList = document.getElementById('file-queue-list');
-  const queueCount = document.getElementById('queue-count');
-  const clearQueueBtn = document.getElementById('clear-queue-btn');
-  const uploadForm = document.getElementById('upload-form');
-  const submitBtn = document.getElementById('submit-btn');
-  const btnLabel = document.getElementById('btn-label');
-
-  let selectedFiles = [];
-
-  if (browseBtn && fileInput) {
-    browseBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      fileInput.click();
-    });
-  }
-  if (dropZone && fileInput) {
-    dropZone.addEventListener('click', () => fileInput.click());
-  }
-
-  function formatBytes(bytes) {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  }
-
-  function renderQueue() {
-    if (!queueList || !queueContainer || !queueCount) return;
-    queueList.innerHTML = '';
-    if (selectedFiles.length === 0) {
-      queueContainer.classList.add('hidden');
-      return;
-    }
-    queueContainer.classList.remove('hidden');
-    queueCount.textContent = `${selectedFiles.length} File${selectedFiles.length > 1 ? 's' : ''} Staged`;
-
-    selectedFiles.forEach((file, idx) => {
-      const li = document.createElement('li');
-      li.className = 'flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-white/[0.04] border border-white/[0.05]';
-      li.innerHTML = `
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
-          <span class="font-medium text-white truncate max-w-xs">${file.name}</span>
-          <span class="mono text-[11px] text-[color:var(--text-muted)]">${formatBytes(file.size)}</span>
-        </div>
-        <button type="button" class="remove-file text-[color:var(--text-muted)] hover:text-rose-400 px-1 font-bold" data-index="${idx}">✕</button>
-      `;
-      queueList.appendChild(li);
-    });
-
-    document.querySelectorAll('.remove-file').forEach(b => {
-      b.addEventListener('click', (e) => {
-        const i = parseInt(e.target.dataset.index, 10);
-        selectedFiles.splice(i, 1);
-        updateDataTransfer();
-        renderQueue();
-      });
-    });
-  }
-
-  function updateDataTransfer() {
+  function sync() {
     const dt = new DataTransfer();
-    selectedFiles.forEach(f => dt.items.add(f));
-    fileInput.files = dt.files;
+    files.forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+    list.replaceChildren();
+    files.forEach((f, i) => {
+      // Built from text nodes: a file name can never become markup.
+      const li = document.createElement('li');
+      li.className = 'flex items-center justify-between gap-3 rounded-[3px] bg-[color:var(--paper-alt)] px-3 py-2 text-[14px]';
+      const name = document.createElement('span');
+      name.className = 'truncate';
+      name.textContent = f.name;
+      const meta = document.createElement('span');
+      meta.className = 'flex items-center gap-3 shrink-0 paper-quiet';
+      meta.textContent = size(f.size);
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn btn-line btn-sm';
+      rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + f.name);
+      rm.addEventListener('click', () => { files.splice(i, 1); sync(); });
+      meta.appendChild(rm);
+      li.append(name, meta);
+      list.appendChild(li);
+    });
+    submit.disabled = files.length === 0;
+    submit.textContent = files.length ? `Chunk ${files.length} file${files.length > 1 ? 's' : ''}` : 'Choose files to start';
   }
 
-  if (fileInput) {
-    fileInput.addEventListener('change', () => {
-      selectedFiles = Array.from(fileInput.files);
-      renderQueue();
-    });
-  }
-
-  if (clearQueueBtn) {
-    clearQueueBtn.addEventListener('click', () => {
-      selectedFiles = [];
-      updateDataTransfer();
-      renderQueue();
-    });
-  }
-
-  if (dropZone) {
-    ['dragenter', 'dragover'].forEach(name => {
-      dropZone.addEventListener(name, (e) => {
-        e.preventDefault();
-        dropZone.classList.add('border-indigo-400', 'bg-indigo-950/20');
-      });
-    });
-    ['dragleave', 'drop'].forEach(name => {
-      dropZone.addEventListener(name, (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('border-indigo-400', 'bg-indigo-950/20');
-      });
-    });
-    dropZone.addEventListener('drop', (e) => {
-      if (e.dataTransfer.files && e.dataTransfer.files.length) {
-        selectedFiles = Array.from(e.dataTransfer.files);
-        updateDataTransfer();
-        renderQueue();
-      }
-    });
-  }
-
-  if (uploadForm) {
-    uploadForm.addEventListener('submit', (e) => {
-      const n = fileInput.files.length;
-      if (!n) {
-        e.preventDefault();
-        alert('Please select or drop at least one file to process.');
-        return;
-      }
-      submitBtn.disabled = true;
-      btnLabel.textContent = n > 1 ? `Analyzing ${n} Files…` : 'Analyzing & Generating Knowledge…';
-    });
-  }
-
+  input.addEventListener('change', () => { files = Array.from(input.files); sync(); });
+  ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => {
+    e.preventDefault(); zone.style.borderColor = 'var(--ink)'; zone.style.background = 'var(--paper-alt)';
+  }));
+  ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => {
+    e.preventDefault(); zone.style.borderColor = ''; zone.style.background = '';
+  }));
+  zone.addEventListener('drop', (e) => {
+    files = files.concat(Array.from(e.dataTransfer.files));
+    sync();
+  });
+  form.addEventListener('submit', () => {
+    submit.disabled = true;
+    submit.textContent = 'Uploading…';
+  });
 })();
 </script>
 {% endblock %}

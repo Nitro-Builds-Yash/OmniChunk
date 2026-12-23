@@ -1,417 +1,248 @@
 <!DOCTYPE html>
-<html lang="en" class="dark" data-font="jakarta">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}OmniChunk — Universal AI Chunking & Knowledge Platform{% endblock %}</title>
+<title>{% block title %}OmniChunk{% endblock %}</title>
+<meta name="description" content="OmniChunk splits documents, spreadsheets and recordings into retrieval-ready chunks, and shows why every cut was made.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/static/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/tailwind.css">
 <script src="/static/htmx.min.js"></script>
 <style>
-  /* ── OmniChunk Next-Gen Modern AI Design System ───────── */
+  /* Fonts are bundled (SIL OFL, see static/fonts): no third-party requests. */
+  @font-face {
+    font-family: "Archivo";
+    src: url("/static/fonts/archivo.woff2") format("woff2");
+    font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  }
+  @font-face {
+    font-family: "Source Serif";
+    src: url("/static/fonts/source-serif-4.woff2") format("woff2");
+    font-weight: 200 900; font-display: swap;
+  }
+
+  /* ── Tokens: a self-healing cutting mat, paper, ink, a ruler-yellow cut line ── */
   :root {
-    --bg-page:           #070A12;
-    --bg-surface:        rgba(15, 23, 42, 0.72);
-    --bg-surface-hover:  rgba(30, 41, 59, 0.85);
-    --bg-elevated:       rgba(19, 29, 54, 0.8);
-    
-    --border-subtle:     rgba(255, 255, 255, 0.08);
-    --border-hover:      rgba(99, 102, 241, 0.35);
-    --border-strong:     rgba(129, 140, 248, 0.5);
-    
-    --text-primary:      #F8FAFC;
-    --text-secondary:    #94A3B8;
-    --text-muted:        #64748B;
-    --text-faint:        #475569;
-
-    --brand-primary:     #6366F1;
-    --brand-cyan:        #38BDF8;
-    --brand-purple:      #A855F7;
-    --brand-gradient:    linear-gradient(135deg, #38BDF8 0%, #6366F1 50%, #A855F7 100%);
-    --brand-glow:        rgba(99, 102, 241, 0.3);
-
-    --status-success:    #10B981;
-    --status-warning:    #F59E0B;
-    --status-error:      #EF4444;
-
-    --radius-sm:         8px;
-    --radius-md:         12px;
-    --radius-lg:         18px;
-    --radius-full:       9999px;
-
-    --ease-out:          cubic-bezier(0.16, 1, 0.3, 1);
+    --mat:        #2E5D4B;
+    --mat-deep:   #23493A;
+    --mat-text:   #E4EFE9;
+    --mat-quiet:  #B7D0C4;
+    --mat-line:   rgba(228, 239, 233, 0.07);
+    --mat-major:  rgba(228, 239, 233, 0.14);
+    --paper:      #FFFFFF;
+    --paper-alt:  #F5F6F4;
+    --edge:       #D9DDD8;
+    --ink:        #1A2233;
+    --pencil:     #5C6670;
+    --signal:     #F2C230;
+    --error:      #B9382A;
+    --sans:  "Archivo", ui-sans-serif, system-ui, sans-serif;
+    --serif: "Source Serif", Georgia, "Times New Roman", serif;
+    --mono:  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
-  /* Dynamic font themes */
-  html[data-font="jakarta"] {
-    --font-sans: "Plus Jakarta Sans", sans-serif;
-    --font-heading: "Outfit", "Plus Jakarta Sans", sans-serif;
-  }
-  html[data-font="outfit"] {
-    --font-sans: "Outfit", sans-serif;
-    --font-heading: "Outfit", sans-serif;
-  }
-  html[data-font="grotesk"] {
-    --font-sans: "Space Grotesk", sans-serif;
-    --font-heading: "Space Grotesk", sans-serif;
-  }
-
-  html {
-    scroll-behavior: smooth;
-    -webkit-text-size-adjust: 100%;
-    color-scheme: dark;
-  }
-
+  html { background: var(--mat); }
   body {
-    background-color: var(--bg-page);
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.13) 0px, transparent 45%),
-      radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.14) 0px, transparent 50%),
-      radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.06) 0px, transparent 65%),
-      radial-gradient(at 80% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
-    background-attachment: fixed;
-    color: var(--text-primary);
-    font-family: var(--font-sans, "Plus Jakarta Sans", sans-serif);
-    letter-spacing: -0.012em;
+    margin: 0;
+    min-height: 100vh;
+    color: var(--mat-text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    /* 1 cm-style minor grid with a heavier line every fifth, like a real mat */
+    background-color: var(--mat);
+    background-image:
+      linear-gradient(var(--mat-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--mat-major) 1px, transparent 1px),
+      linear-gradient(var(--mat-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-position: -1px -1px;
     -webkit-font-smoothing: antialiased;
   }
 
-  ::selection {
-    background: rgba(99, 102, 241, 0.4);
-    color: #ffffff;
-  }
+  /* Wordmark and headings use Archivo's width axis as the voice of the page. */
+  .wordmark { font-weight: 800; font-stretch: 125%; letter-spacing: -0.01em; }
+  .display  { font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.05; }
+  .h-sec    { font-weight: 700; font-stretch: 108%; letter-spacing: -0.01em; }
 
-  /* ── Typography Scale ── */
-  .display-title {
-    font-family: var(--font-heading, "Outfit", sans-serif);
-    font-size: 2.5rem;
-    line-height: 1.15;
-    font-weight: 800;
-    letter-spacing: -0.035em;
-  }
-  @media (min-width: 640px) {
-    .display-title { font-size: 3.25rem; }
-  }
-
-  .section-title {
-    font-family: var(--font-heading, "Outfit", sans-serif);
-    font-size: 1.35rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .card-title {
-    font-family: var(--font-heading, "Outfit", sans-serif);
-    font-size: 1.05rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  .mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-feature-settings: "liga" 0;
-  }
-
-  .gradient-text {
-    background: linear-gradient(135deg, #38BDF8 0%, #818CF8 50%, #C084FC 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* ── Modern Frosted Glass Surfaces ── */
-  .surface-card {
-    background-color: var(--bg-surface);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.25), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-    transition: all 0.22s var(--ease-out);
-  }
-  .surface-card:hover {
-    border-color: var(--border-hover);
-    box-shadow: 0 12px 36px -4px rgba(0, 0, 0, 0.35), 0 0 24px -4px var(--brand-glow), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
-  }
-
-  .surface-elevated {
-    background-color: var(--bg-elevated);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-  }
-
-  /* ── Radiant Primary Action Button ── */
-  .btn-primary-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    padding: 0.9rem 2rem;
-    background: linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #7C3AED 100%);
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 0.95rem;
-    letter-spacing: -0.01em;
-    border-radius: var(--radius-md);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2), 0 10px 28px -4px rgba(99, 102, 241, 0.45);
-    transition: all 0.2s var(--ease-out);
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-  }
-  .btn-primary-action::after {
-    content: '';
-    position: absolute;
-    top: 0; left: -100%; width: 100%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-    transition: left 0.6s ease;
-  }
-  .btn-primary-action:hover:not(:disabled)::after {
-    left: 100%;
-  }
-  .btn-primary-action:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 16px 36px -4px rgba(99, 102, 241, 0.65);
-    filter: brightness(1.08);
-  }
-  .btn-primary-action:active:not(:disabled) {
-    transform: translateY(0);
-  }
-  .btn-primary-action:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-  }
-
-  .btn-subtle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    padding: 0.55rem 1rem;
-    background-color: rgba(255, 255, 255, 0.04);
-    color: var(--text-secondary);
-    font-weight: 500;
-    font-size: 0.8125rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-subtle);
-    transition: all 0.18s var(--ease-out);
-    cursor: pointer;
-  }
-  .btn-subtle:hover {
-    color: var(--text-primary);
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: var(--border-hover);
-    transform: translateY(-1px);
-  }
-
-  /* ── Tab Switcher ── */
-  .tab-pill {
-    padding: 0.45rem 0.95rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    border-radius: var(--radius-sm);
-    transition: all 0.18s var(--ease-out);
-    cursor: pointer;
-  }
-  .tab-pill:hover {
-    color: var(--text-primary);
-  }
-  .tab-pill.is-active {
-    color: var(--text-primary);
-    background-color: rgba(255, 255, 255, 0.09);
-    font-weight: 600;
-  }
-
-  /* ── Animated Shimmer Border ── */
-  .glow-border {
+  /* ── Header: a paper strip with a ruler edge ── */
+  .site-header {
+    background: var(--paper);
+    color: var(--ink);
     position: relative;
   }
-  .glow-border::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--brand-gradient);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0.6;
-    pointer-events: none;
+  .ruler { height: 26px; background: var(--signal); color: var(--ink); overflow: hidden; display: block; width: 100%; }
+  .ruler text { font: 600 10px var(--sans); fill: var(--ink); }
+  .nav-link { color: var(--pencil); text-decoration: none; padding: 6px 2px; border-bottom: 2px solid transparent; }
+  .nav-link:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* ── Paper ── */
+  .paper {
+    background: var(--paper); color: var(--ink); border: 1px solid var(--edge); border-radius: 3px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.18), 0 10px 22px -14px rgba(0,0,0,.55);
+  }
+  .paper-quiet { color: var(--pencil); }
+  .paper hr { border: 0; border-top: 1px solid var(--edge); }
+  .serif { font-family: var(--serif); }
+  .mono  { font-family: var(--mono); }
+  .on-mat-quiet { color: var(--mat-quiet); }
+
+  /* Crop marks: the upload sheet is a page waiting to be cut. */
+  .crop { position: relative; }
+  .crop::before, .crop::after {
+    content: ""; position: absolute; width: 18px; height: 18px; pointer-events: none;
+    border-color: var(--mat-text); opacity: .7;
+  }
+  .crop::before { top: -12px; left: -12px; border-top: 1.5px solid; border-left: 1.5px solid; }
+  .crop::after  { bottom: -12px; right: -12px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+
+  /* ── Specimen: one page, two ways to cut it ── */
+  .sp-part { background: var(--paper); color: var(--ink); padding: .55rem 1.6rem; font-family: var(--serif); font-size: 16px; line-height: 1.55; }
+  .sp-first { padding-top: 1.5rem; border-radius: 3px 3px 0 0; } .sp-last { padding-bottom: 1.6rem; border-radius: 0 0 3px 3px; }
+  .sp-page { filter: drop-shadow(0 12px 14px rgba(0,0,0,.28)); }
+  .sp-part h3 { font: 700 17px var(--sans); font-stretch: 108%; margin-bottom: .3rem; }
+  .sp-cap { font: 600 13px var(--sans); }
+  .sp-part table { width: 100%; table-layout: fixed; font: 14px var(--sans); border-collapse: collapse; }
+  .sp-part th, .sp-part td { text-align: left; padding: .35rem 0; border-bottom: 1px solid var(--edge); }
+  /* An uncut sentence runs on; a cut one gets a paper edge on both sides. */
+  .specimen[data-cut="omni"] .sp-first { padding-bottom: 0; } 
+  .sp-run { padding-top: 0; }
+  .specimen[data-cut="fixed"] .sp-run, .specimen[data-cut="fixed"] .sp-part:has(.sp-rest) { padding-top: 1rem; }
+  .specimen[data-cut="omni"] .sp-run, .specimen[data-cut="fixed"] .sp-first, .specimen[data-cut="fixed"] .sp-part:has(.sp-cap), .specimen[data-cut="omni"] .sp-part:has(.sp-rest) { padding-bottom: 1rem; }
+  .specimen[data-cut="omni"] .sp-part:has(.sp-cap), .specimen[data-cut="omni"] .sp-last { padding-top: 1rem; }
+  .sp-part:has(.sp-rest) { padding-top: 0; }
+  .specimen[data-cut="omni"] .sp-part:has(.sp-cap) { padding-bottom: 0; }
+  .sp-cut { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
+  .sp-cut > div { overflow: hidden; }
+  .sp-label { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .7rem .2rem; font-size: 13px; color: var(--mat-text); }
+  .sp-label svg { color: var(--signal); flex: none; }
+  .sp-label::after { content: ""; flex: 1; min-width: 20px; border-top: 2px dashed var(--signal); }
+  .specimen[data-cut="omni"] .sp-cut[data-mode="omni"], .specimen[data-cut="fixed"] .sp-cut[data-mode="fixed"] { grid-template-rows: 1fr; visibility: visible; }
+
+  /* ── Cut map: every chunk at its true size ── */
+  .cutmap { display: flex; gap: 2px; height: 34px; }
+  .cutmap a { flex: 1 1 0; min-width: 3px; background: var(--paper); border-radius: 1px; }
+  .cutmap a:nth-child(5n) { background: #DDE7E1; }
+  .cutmap a:hover, .cutmap a.is-here { background: var(--signal); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    border-radius: 6px; padding: .55rem 1rem; font-weight: 600; font-size: 14px;
+    border: 1px solid transparent; cursor: pointer; text-decoration: none; line-height: 1.2;
+  }
+  .btn-ink   { background: var(--ink); color: #fff; }
+  .btn-ink:hover { background: #2B3650; }
+  .btn-ink:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-line  { background: var(--paper); color: var(--ink); border-color: var(--edge); }
+  .btn-line:hover { border-color: var(--ink); }
+  .btn-sm { padding: .35rem .65rem; font-size: 13px; }
+
+  /* Segmented choice (radio group styled as one control) */
+  .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; background: var(--paper-alt); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { padding: .5rem .85rem; font-size: 14px; cursor: pointer; color: var(--pencil); border-right: 1px solid var(--edge); }
+  .seg label:last-of-type { border-right: 0; }
+  .seg input:checked + label { background: var(--ink); color: #fff; }
+  .seg input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: -4px; box-shadow: inset 0 0 0 4px var(--signal); }
+
+  /* ── Slips and cut lines: the heart of the results view ── */
+  .slip { scroll-margin-top: 90px; }
+  .slip-body { position: relative; }
+  .slip-body.is-clamped { max-height: 11.5rem; overflow: hidden; }
+  .slip-body.is-clamped::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5rem;
+    background: linear-gradient(rgba(255,255,255,0), var(--paper)); pointer-events: none;
+  }
+  .slip:target, .slip.is-flash { box-shadow: 0 0 0 3px var(--signal), 0 10px 22px -14px rgba(0,0,0,.55); }
+
+  .cut {
+    display: flex; align-items: center; gap: .6rem; margin: .9rem 0; color: var(--mat-text);
+    font-size: 13px; line-height: 1.35;
+  }
+  .cut::before, .cut .cut-rule {
+    content: ""; flex: 0 0 22px; border-top: 2px dashed var(--signal);
+  }
+  .cut .cut-rule { flex: 1 1 auto; min-width: 24px; }
+  .cut svg { flex: 0 0 auto; color: var(--signal); }
+  .cut-text { flex: 0 1 auto; max-width: 70ch; }
+
+  .note {
+    font-size: 13px; line-height: 1.4; color: var(--mat-text);
+    border-left: 2px solid var(--signal); padding: .15rem 0 .15rem .65rem;
   }
 
-  /* ── Clean Scrollbars ── */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: var(--radius-full);
-  }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.4); }
+  /* Tables inside slips */
+  .grid-table { border-collapse: collapse; font-family: var(--mono); font-size: 12px; width: max-content; min-width: 100%; }
+  .grid-table th { position: sticky; top: 0; background: var(--paper-alt); text-align: left; font-weight: 600; color: var(--ink); }
+  .grid-table th, .grid-table td { padding: .3rem .65rem; border-bottom: 1px solid var(--edge); white-space: nowrap; }
+  .grid-table tr:nth-child(even) td { background: #FAFBFA; }
 
-  /* ── HTMX Indicator ── */
-  .htmx-indicator { opacity: 0; transition: opacity 0.2s var(--ease-out); pointer-events: none; }
+  /* Tabs: folder tabs on the edge of the mat */
+  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tab {
+    flex: 0 0 auto; background: var(--mat-deep); color: var(--mat-text); border: 0; cursor: pointer;
+    padding: .6rem 1rem; border-radius: 6px 6px 0 0; font: 600 14px var(--sans);
+  }
+  .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+  .tab .count { font-weight: 500; opacity: .7; margin-left: .25rem; }
+
+  mark { background: #FBE7A1; color: inherit; padding: 0 .1em; border-radius: 2px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--edge); border-radius: 999px;
+    padding: .05rem .5rem; font-size: 12px; color: var(--pencil); background: var(--paper);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
+
+  /* Focus: ink ring with a yellow halo reads on both paper and mat. */
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--signal); border-radius: 3px; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+
+  .htmx-indicator { opacity: 0; transition: opacity .2s; }
   .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
 </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased">
+<body>
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:text-[color:var(--ink)] focus:px-3 focus:py-2">Skip to content</a>
 
-<!-- ── Radiant Top Navigation ────────────────────────────────────────────── -->
-<header class="sticky top-0 z-40 border-b border-[color:var(--border-subtle)] bg-[#070A12]/85 backdrop-blur-2xl">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3.5">
-    
-    <!-- Left: Brand + Quick Switcher -->
-    <div class="flex items-center gap-6">
-      <a href="/" class="flex items-center gap-3 group">
-        <div class="h-8 w-8 rounded-[var(--radius-sm)] bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 transition-transform group-hover:scale-110">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="2" x2="12" y2="22"></line>
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-          </svg>
-        </div>
-        <div class="flex flex-col">
-          <div class="flex items-center gap-2">
-            <span class="brand-title text-[16px] font-extrabold tracking-tight text-white group-hover:text-indigo-300 transition-colors">OmniChunk</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold uppercase tracking-wider border border-indigo-500/30">v2.0</span>
-          </div>
-          <span class="text-[11px] text-[color:var(--text-muted)] hidden sm:inline -mt-0.5">Universal Context Engine</span>
-        </div>
-      </a>
-
-      <!-- Primary Nav Links -->
-      <nav class="hidden md:flex items-center gap-1 text-[13px] font-medium text-[color:var(--text-secondary)]">
-        <a href="/#workspace" class="px-3 py-1.5 rounded-[var(--radius-sm)] hover:text-white hover:bg-white/[0.05] transition-colors">Workspace</a>
-        <a href="/#jobs" class="px-3 py-1.5 rounded-[var(--radius-sm)] hover:text-white hover:bg-white/[0.05] transition-colors">Jobs</a>
-        <a href="/#spend" class="px-3 py-1.5 rounded-[var(--radius-sm)] hover:text-white hover:bg-white/[0.05] transition-colors">Spend & Models</a>
-        <a href="/#evidence" class="px-3 py-1.5 rounded-[var(--radius-sm)] hover:text-white hover:bg-white/[0.05] transition-colors">Benchmark</a>
-      </nav>
-    </div>
-
-    <!-- Right: Brand Switcher, Font Switcher & GitHub Profile -->
-    <div class="flex items-center gap-2 sm:gap-3 text-xs">
-      
-      <!-- Font Switcher Pill -->
-      <div class="hidden lg:flex items-center gap-1 bg-white/[0.03] border border-[color:var(--border-subtle)] rounded-[var(--radius-sm)] p-1 text-[11px]">
-        <span class="px-1.5 text-[color:var(--text-muted)] font-medium">Font:</span>
-        <button type="button" class="font-btn px-2 py-0.5 rounded text-[color:var(--text-secondary)] hover:text-white transition-colors" data-font="jakarta">Jakarta</button>
-        <button type="button" class="font-btn px-2 py-0.5 rounded text-[color:var(--text-secondary)] hover:text-white transition-colors" data-font="outfit">Outfit</button>
-        <button type="button" class="font-btn px-2 py-0.5 rounded text-[color:var(--text-secondary)] hover:text-white transition-colors" data-font="grotesk">Grotesk</button>
-      </div>
-
-      <!-- Brand Name Switcher -->
-      <div class="relative hidden sm:block">
-        <select id="brand-selector" class="bg-white/[0.04] border border-[color:var(--border-subtle)] hover:border-[color:var(--border-hover)] rounded-[var(--radius-sm)] px-2.5 py-1 text-xs text-[color:var(--text-secondary)] hover:text-white focus:outline-none cursor-pointer transition-colors">
-          <option value="OmniChunk" class="bg-slate-900 text-white" selected>Brand: OmniChunk</option>
-          <option value="NexusChunk" class="bg-slate-900 text-white">Brand: NexusChunk</option>
-          <option value="SynapseSplit" class="bg-slate-900 text-white">Brand: SynapseSplit</option>
-          <option value="AetherCleave" class="bg-slate-900 text-white">Brand: AetherCleave</option>
-          <option value="CLEAVE" class="bg-slate-900 text-white">Brand: Cleave v2</option>
-        </select>
-      </div>
-
-      <!-- Engine Status Badge -->
-      <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-sm)] bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-        <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="font-medium text-[11px]">Engine Ready</span>
-      </div>
-
-      <!-- GitHub Repo Link -->
-      <a href="https://github.com/Nitro-Builds-Yash/OmniChunk" target="_blank" rel="noopener" class="btn-subtle !py-1 !px-2.5 !text-[11px] group" title="Nitro-Builds-Yash/OmniChunk">
-        <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-[color:var(--text-secondary)] group-hover:text-white transition-colors" fill="currentColor">
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-        </svg>
-        <span class="hidden md:inline font-mono">Repo</span>
-      </a>
-
-      <a href="/docs" target="_blank" rel="noopener" class="btn-subtle !py-1 !px-2.5 mono !text-[11px]">
-        /docs
-      </a>
+<header class="site-header">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8 h-16 flex items-center gap-6">
+    <a href="/" class="wordmark text-[22px] text-[color:var(--ink)] no-underline">OmniChunk</a>
+    <nav class="ml-auto flex items-center gap-5 text-[14px]" aria-label="Main">
+      <a class="nav-link" href="/#upload">New job</a>
+      <a class="nav-link" href="/#jobs">Jobs</a>
+      <a class="nav-link hidden sm:inline" href="/#evidence">Benchmark</a>
+      <a class="nav-link hidden sm:inline" href="/docs">API</a>
       {% block nav_extra %}{% endblock %}
-    </div>
-
+    </nav>
   </div>
+  <svg class="ruler" aria-hidden="true" height="26">
+    <defs>
+      <pattern id="tick" width="24" height="26" patternUnits="userSpaceOnUse"><path d="M.5 0v7M5.3 0v4M10.1 0v4M14.9 0v4M19.7 0v4" stroke="#1A2233"/></pattern>
+      <pattern id="tick5" width="120" height="26" patternUnits="userSpaceOnUse"><path d="M.5 0v14" stroke="#1A2233"/></pattern>
+    </defs>
+    <rect width="100%" height="26" fill="url(#tick)"/><rect width="100%" height="26" fill="url(#tick5)"/>
+    {% for i in range(1, 33) %}<text x="{{ i * 120 + 5 }}" y="20">{{ i * 5 }}</text>{% endfor %}
+  </svg>
 </header>
 
-<!-- ── Main Content Viewport ─────────────────────────────────────────────── -->
-<div class="flex-1 w-full">
-  {% block body %}{% endblock %}
+<div id="main" tabindex="-1">
+{% block body %}{% endblock %}
 </div>
 
-<!-- ── Modern Redesigned Footer ─────────────────────────────────────────── -->
-<footer class="border-t border-[color:var(--border-subtle)] py-10 text-[13px] text-[color:var(--text-muted)] mt-24 bg-[#05070E]/80 backdrop-blur-md">
-  <div class="mx-auto max-w-6xl px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-    <div class="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
-      <div class="flex items-center gap-2">
-        <span class="font-bold text-white tracking-tight brand-title">OmniChunk</span>
-        <span class="text-xs text-[color:var(--text-muted)]">v2.0</span>
-      </div>
-      <span class="hidden sm:inline text-slate-700">·</span>
-      <span>Universal Adaptive Chunking & Relational Knowledge Engine</span>
-    </div>
-    
-    <div class="flex items-center gap-4 text-xs">
-      <span>Built & Developed by <a href="https://github.com/Nitro-Builds-Yash" target="_blank" rel="noopener" class="text-indigo-400 hover:text-indigo-300 font-medium">@Nitro-Builds-Yash</a></span>
-      <span class="text-slate-700">·</span>
-      <a href="https://github.com/Nitro-Builds-Yash/OmniChunk" target="_blank" rel="noopener" class="hover:text-white transition-colors">GitHub Repository</a>
-    </div>
-  </div>
+<footer class="mx-auto max-w-[1360px] px-5 sm:px-8 py-10 text-[13px] on-mat-quiet flex flex-wrap gap-x-6 gap-y-2">
+  <span>OmniChunk splits along the grain of a document and records every cut.</span>
+  <a class="underline underline-offset-4 hover:text-white" href="https://github.com/Nitro-Builds-Yash/OmniChunk" rel="noopener">Source on GitHub</a>
+  <a class="underline underline-offset-4 hover:text-white" href="/health">Status</a>
 </footer>
-
-<!-- ── Dynamic Font & Brand Theme Persistence ────────────────────────────── -->
-<script>
-(() => {
-  // Brand name switching
-  const brandSelect = document.getElementById('brand-selector');
-  const savedBrand = localStorage.getItem('omnichunk_brand') || 'OmniChunk';
-  
-  function updateBrand(name) {
-    document.querySelectorAll('.brand-title').forEach(el => el.textContent = name);
-    document.title = `${name} — Universal AI Chunking & Knowledge Platform`;
-    if (brandSelect) brandSelect.value = name;
-  }
-
-  if (brandSelect) {
-    brandSelect.value = savedBrand;
-    brandSelect.addEventListener('change', (e) => {
-      const selected = e.target.value;
-      localStorage.setItem('omnichunk_brand', selected);
-      updateBrand(selected);
-    });
-  }
-  updateBrand(savedBrand);
-
-  // Font switching
-  const fontButtons = document.querySelectorAll('.font-btn');
-  const savedFont = localStorage.getItem('omnichunk_font') || 'jakarta';
-
-  function setFont(fontKey) {
-    document.documentElement.setAttribute('data-font', fontKey);
-    localStorage.setItem('omnichunk_font', fontKey);
-    fontButtons.forEach(btn => {
-      if (btn.dataset.font === fontKey) {
-        btn.classList.add('bg-white/[0.12]', 'text-white', 'font-semibold');
-        btn.classList.remove('text-[color:var(--text-secondary)]');
-      } else {
-        btn.classList.remove('bg-white/[0.12]', 'text-white', 'font-semibold');
-        btn.classList.add('text-[color:var(--text-secondary)]');
-      }
-    });
-  }
-
-  fontButtons.forEach(btn => {
-    btn.addEventListener('click', () => setFont(btn.dataset.font));
-  });
-  setFont(savedFont);
-})();
-</script>
-
 </body>
 </html>

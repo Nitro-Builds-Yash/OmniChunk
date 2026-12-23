@@ -1,0 +1,41 @@
+{#- An example page, cut two ways. Illustration only: no job data here. -#}
+{% macro cut(mode, text) %}
+<div class="sp-cut" data-mode="{{ mode }}"><div><p class="sp-label">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
+  <span>{{ text }}</span></p></div></div>
+{% endmacro %}
+<section class="specimen" id="specimen" data-cut="omni" aria-labelledby="specimen-title">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h2 id="specimen-title" class="h-sec text-[18px]">The same page, cut two ways</h2>
+    <div class="seg" role="radiogroup" aria-label="How to cut the example page">
+      <input type="radio" name="specimen" id="sp-fixed" value="fixed"><label for="sp-fixed">Fixed size</label>
+      <input type="radio" name="specimen" id="sp-omni" value="omni" checked><label for="sp-omni">OmniChunk</label>
+    </div>
+  </div>
+  <div class="sp-page">
+    <div class="sp-part sp-first"><h3>3.1 Regional results</h3>
+      <p>Northern sales grew for a third quarter,<br>led by renewals. The gain came</p></div>
+    {{ cut("fixed", "Token limit reached in the middle of a sentence") }}
+    <div class="sp-part sp-run"><p>from two accounts signed in July.<br>Table 4 gives the breakdown.</p></div>
+    {{ cut("omni", "A table starts here, so it gets its own chunk") }}
+    <div class="sp-part"><p class="sp-cap">Table 4. Revenue by region</p>
+      <table><thead><tr><th scope="col">Region</th><th scope="col">Orders</th><th scope="col">Revenue</th></tr></thead>
+      <tbody><tr><td>North</td><td>148</td><td>$412,900</td></tr><tr><td>South</td><td>97</td><td>$268,150</td></tr></tbody></table></div>
+    {{ cut("fixed", "Rows below lose their column names") }}
+    <div class="sp-part"><table class="sp-rest"><tbody><tr><td>East</td><td>121</td><td>$330,400</td></tr><tr><td>West</td><td>86</td><td>$224,700</td></tr></tbody></table></div>
+    {{ cut("omni", "Section 3.2 begins") }}
+    <div class="sp-part sp-last"><h3>3.2 Outlook</h3>
+      <p>Two renewals are due before March, and both have been confirmed.</p></div>
+  </div>
+  <p class="mt-4 text-[14px] on-mat-quiet" id="sp-verdict" aria-live="polite">Three chunks. The table keeps its caption, its header and every row.</p>
+</section>
+<script>
+(() => {
+  const s = document.getElementById('specimen');
+  const say = { omni: 'Three chunks. The table keeps its caption, its header and every row.',
+                fixed: 'Three chunks. One sentence is split, and two rows no longer say what their numbers mean.' };
+  s.querySelectorAll('input').forEach((i) => i.addEventListener('change', () => {
+    s.dataset.cut = i.value; document.getElementById('sp-verdict').textContent = say[i.value];
+  }));
+})();
+</script>

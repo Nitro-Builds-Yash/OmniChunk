@@ -1,0 +1,11 @@
+{% set state = {"done": ("Done", "var(--mat)"), "error": ("Failed", "var(--error)")}.get(j.status, ("Running", "var(--signal)")) %}
+<li class="border-b border-[color:var(--edge)] last:border-b-0">
+  <a href="/jobs/{{ j.id }}" class="flex items-center gap-3 px-5 py-3 hover:bg-[color:var(--paper-alt)] no-underline text-[color:var(--ink)]">
+    <span class="dot" style="background: {{ state[1] }}" aria-hidden="true"></span>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate text-[15px] font-medium">{{ j.filename }}</span>
+      <span class="block text-[13px] paper-quiet">{{ state[0] }}{% if j.elapsed_s %}, {{ "%.1f" | format(j.elapsed_s) }} s{% endif %}</span>
+    </span>
+    <span class="mono text-[12px] paper-quiet shrink-0">{{ j.id }}</span>
+  </a>
+</li>

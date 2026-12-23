@@ -113,5 +113,13 @@ async def query_job(request: Request, job_id: str):
     # connection — including the status poller — stalls for its duration.
     # BM25 always runs, so a missing embedding model degrades ranking quality
     # instead of returning a 503 as the vector-only search did.
-    hits = await run_in_threadpool(search.search_units, job_id, q)
-    return templates.TemplateResponse(request, "_query.html", {"q": q, "hits": hits})
+    hits = await run_in_threadpool(search.search_jobs, [job_id], q, 8)
+    return templates.TemplateResponse(
+        request,
+        "_query.html",
+        {
+            "q": q,
+            "hits": [(h, search.preview(h.unit, q)) for h in hits],
+            "order": search.unit_positions(job_id),
+        },
+    )

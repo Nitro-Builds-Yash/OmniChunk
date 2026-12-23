@@ -1,31 +1,74 @@
-<div id="query-results" class="mt-4 space-y-3">
+{#- Search results for one job: why each hit matched, and what it depends on. -#}
+<div id="query-results" class="mt-4 space-y-3" data-q="{{ q }}">
   {% if hits %}
-  <div class="text-xs text-[color:var(--text-muted)] flex items-center justify-between pb-1 border-b border-[color:var(--border-subtle)]">
-    <span>Top {{ hits | length }} Matches for “{{ q }}”</span>
-    <span class="font-mono text-[11px]">Hybrid: BM25 + vectors (RRF)</span>
-  </div>
-  <div class="space-y-2">
-    {% for score, u in hits %}
-    <a href="#{{ u.id }}"
-       class="block surface-card p-4 transition-colors hover:border-[color:var(--accent-blue)]">
-      <div class="flex items-center justify-between text-xs mb-1">
-        <div class="flex items-center gap-2">
-          <span class="mono font-semibold text-[color:var(--accent-blue)]">{{ u.id }}</span>
-          {% if u.context.heading_path %}
-          <span class="text-white font-medium truncate max-w-sm">{{ u.context.heading_path | join(" › ") }}</span>
-          {% endif %}
-        </div>
-        <div class="flex items-center gap-2 font-mono text-[11px] text-[color:var(--text-muted)]">
-          <span>{{ (score * 100) | round | int }}% of top</span>
-        </div>
+  <p class="text-[14px] on-mat-quiet">{{ hits | length }} best match{{ '' if hits | length == 1 else 'es' }} for “{{ q }}”, most relevant first.</p>
+  <ol class="space-y-3">
+    {% for h, pv in hits %}
+    {% set u = h.unit %}
+    <li class="paper p-5">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <a href="#{{ u.id }}" data-goto="{{ u.id }}" class="text-[15px] font-semibold underline underline-offset-4 decoration-[color:var(--edge)] hover:decoration-[color:var(--ink)]">Chunk {{ order.get(u.id, "?") }}</a>
+        {% if u.context and u.context.heading_path %}
+        <span class="min-w-0 flex-1 truncate text-[14px] paper-quiet">{{ u.context.heading_path | join(" › ") }}</span>
+        {% endif %}
       </div>
-      <p class="text-xs text-[color:var(--text-secondary)] line-clamp-2 leading-relaxed">{{ u.content[:240] }}</p>
-    </a>
+      {% if pv.header %}
+      <div class="hl mt-3 overflow-x-auto"><table class="grid-table">
+        <thead><tr>{% for c in pv.header %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in pv.rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>
+      {% if pv.total > pv.rows | length %}<p class="mt-2 text-[13px] paper-quiet">Showing {{ pv.rows | length }} of {{ pv.total }} rows in this chunk.</p>{% endif %}
+      {% else %}
+      <p class="hl serif mt-2 max-w-[75ch] text-[15px] leading-relaxed whitespace-pre-line">{{ pv.text }}</p>
+      {% endif %}
+      <p class="mt-3 text-[13px] paper-quiet">
+        Matched on
+        {%- set parts = [] %}
+        {%- if "bm25" in h.signals %}{% set _ = parts.append("keywords (score " ~ (h.signals.bm25 | round(1)) ~ ")") %}{% endif %}
+        {%- if "cosine" in h.signals %}{% set _ = parts.append("meaning (similarity " ~ (h.signals.cosine | round(2)) ~ ")") %}{% endif %}
+        {%- if "rerank" in h.signals %}{% set _ = parts.append("re-ranker (" ~ (h.signals.rerank | round(2)) ~ ")") %}{% endif %}
+        {{ parts | join(" and ") or "ranking" }}.
+      </p>
+      {% if h.related %}
+      <p class="mt-2 text-[14px]">
+        <span class="paper-quiet">Comes with:</span>
+        {% for r in h.related %}
+        <a href="#{{ r.id }}" data-goto="{{ r.id }}" class="underline underline-offset-4">chunk {{ order.get(r.id, "?") }}</a> ({{ {"has_schema": "its column summary", "schema_of": "rows it describes", "captioned_by": "its caption", "captions": "what it captions", "child_of": "its section", "parent_of": "part of it"}.get(r._relation, r._relation.replace("_", " ")) }}){{ ", " if not loop.last }}
+        {% endfor %}
+      </p>
+      {% endif %}
+    </li>
     {% endfor %}
-  </div>
+  </ol>
   {% else %}
-  <div class="p-4 text-center text-xs text-[color:var(--text-muted)]">
-    No knowledge units matched “{{ q }}”.
+  <div class="paper p-5">
+    <p class="font-semibold">Nothing matched “{{ q }}”.</p>
+    <p class="mt-1 text-[14px] paper-quiet">Try fewer words, or an exact value from the document such as a name, an ID or a heading.</p>
   </div>
   {% endif %}
+  <script>
+  (() => {
+    // Highlight the query's words inside text nodes only: content stays text.
+    const box = document.getElementById('query-results');
+    const words = (box.dataset.q || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}._-]*/gu) || [];
+    const terms = [...new Set(words.filter((w) => w.length > 1))];
+    if (!terms.length) return;
+    const re = new RegExp('(' + terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'giu');
+    box.querySelectorAll('.hl').forEach((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        const parts = node.nodeValue.split(re);
+        if (parts.length < 2) return;
+        const frag = document.createDocumentFragment();
+        parts.forEach((part, i) => {
+          if (i % 2) { const m = document.createElement('mark'); m.textContent = part; frag.appendChild(m); }
+          else if (part) frag.appendChild(document.createTextNode(part));
+        });
+        node.replaceWith(frag);
+      });
+    });
+  })();
+  </script>
 </div>

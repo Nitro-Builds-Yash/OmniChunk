@@ -41,14 +41,14 @@ from ..config import settings
 #: page itself needs.
 PUBLIC_PREFIXES = ("/health", "/static/", "/favicon.svg")
 
-#: The UI's inline scripts and styles are allowed; scripts from any other
-#: origin are not. Fonts come from Google Fonts.
+#: The UI's inline scripts and styles are allowed; nothing loads from any
+#: other origin (fonts and CSS are bundled under /static).
 CSP = "; ".join(
     [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline'",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
         "img-src 'self' data:",
         "connect-src 'self'",
         "object-src 'none'",

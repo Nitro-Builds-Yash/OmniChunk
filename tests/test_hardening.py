@@ -393,12 +393,14 @@ def test_security_headers_and_csp(client):
     csp = r.headers["content-security-policy"]
     assert "script-src 'self' 'unsafe-inline'" in csp
     assert "frame-ancestors 'none'" in csp
+    assert "https://" not in csp  # nothing is loaded from another origin
     assert "content-security-policy" not in client.get("/docs").headers
 
 
 def test_pages_load_no_third_party_scripts(client):
     html = client.get("/").text
     assert "cdn.tailwindcss.com" not in html
+    assert "fonts.googleapis.com" not in html
     assert '<link rel="stylesheet" href="/static/tailwind.css">' in html
     assert client.get("/static/tailwind.css").status_code == 200
 
@@ -436,3 +438,29 @@ def test_docling_only_enables_the_formats_cleave_uses():
     assert InputFormat.HTML in allowed
     for risky in (InputFormat.JSON_DOCLING, InputFormat.XML_JATS, InputFormat.METS_GBS):
         assert risky not in allowed
+
+
+def test_search_preview_shows_the_matching_row_not_the_first_rows():
+    rows = "\n".join(f"| SO-{i} | {i} |" for i in range(100, 140))
+    unit = {
+        "content": f"| order_id | units |\n|---|---|\n{rows}",
+        "metadata": {"element_kind": "row_group"},
+    }
+    pv = search_mod.preview(unit, "SO-139")
+    assert pv["header"] == ["order_id", "units"]
+    assert ["SO-139", "139"] in pv["rows"]
+    assert search_mod.preview(unit, "139")["rows"] == [["SO-139", "139"]]  # no filler rows
+    assert pv["total"] == 40
+
+
+def test_search_preview_centres_prose_on_the_match():
+    unit = {"content": "filler words " * 80 + "the binding constraint is preparation."}
+    assert "binding constraint" in search_mod.preview(unit, "binding constraint")["text"]
+
+
+def test_results_page_shows_recorded_reasons_only(client, tmp_data_dir):
+    """The old page printed the same invented 92/84/100% bars on every chunk."""
+    root = Path(__file__).resolve().parent.parent / "cleave" / "templates"
+    html = (root / "_results.html").read_text()
+    assert "Boundary Signals" not in html
+    assert "92%" not in html

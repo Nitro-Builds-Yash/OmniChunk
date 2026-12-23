@@ -69,19 +69,18 @@ docker compose --profile infra up    # + Qdrant, MinIO, Redpanda, Neo4j
 
 ## The web interface
 
-The UI uses an **Aurora Glass** design system, with live customisation in the header:
+The UI is a cutting mat: chunks are paper slips, separated by a dashed cut line that
+states the recorded reason for the cut, with margin notes for what was kept together.
 
-- **Typography System & Live Switcher:**
-  - **Plus Jakarta Sans** (Modern tech sans-serif, default)
-  - **Outfit** (Futuristic geometric display font for high-impact titles)
-  - **Space Grotesk** (Cybernetic clean display style)
-  - **JetBrains Mono** (Precision token metering and provenance hashes)
-  - *Includes an in-header Font Switcher (`Jakarta` · `Outfit` · `Grotesk`) persisted in localStorage!*
-- **Brand Identity Switcher:** Allows live switching between **OmniChunk**, **NexusChunk**, **SynapseSplit**, **AetherCleave**, or classic **Cleave**.
-- **Aurora Glass Aesthetic:** Obsidian backdrop (`#070A12`) with ambient radial light leaks in electric cyan, indigo, and violet.
-- **Glassmorphic Components:** Frosted glass cards (`backdrop-blur-2xl`), luminous 1px borders, and glowing button hover states.
-- **Interactive Staging & Pipeline:** Drag & drop zone with modality badges (`PDF`, `DOCX`, `XLSX`, `CSV`, `Audio`, `Video`), multi-file queue, and animated multi-color progress pipeline.
+- **Home** shows one sample page cut two ways, takes uploads, and lists recent jobs.
+- **Chunks** has a cut map (each block as wide as its token count), filters by file and
+  strategy, and "Why this chunk" with the real measurements behind the decision.
+- **Search** shows the rows or passage that matched, why it matched, and the chunks the
+  result depends on.
+- **Structure** and **Summary** list what was found and how each file was routed.
 
+Fonts (Archivo, Source Serif 4; SIL OFL) and CSS are bundled, so pages make no
+third-party requests.
 
 ## Make it fast (optional Rust core)
 

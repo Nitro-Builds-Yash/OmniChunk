@@ -1,16 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{{ job.filename }} — Knowledge Explorer{% endblock %}
-
-{% block nav_extra %}
-<div class="flex items-center gap-2">
-  <a href="/" class="btn-subtle !py-1 !px-2.5 text-xs font-semibold">
-    ← Upload Another File
-  </a>
-</div>
-{% endblock %}
+{% block title %}{{ job.filename }}: OmniChunk{% endblock %}
 
 {% block body %}
-<main class="mx-auto max-w-7xl px-6 py-8">
+<main class="mx-auto max-w-[1360px] px-5 sm:px-8 pt-10 pb-6">
   {% include "_status.html" %}
 </main>
 {% endblock %}

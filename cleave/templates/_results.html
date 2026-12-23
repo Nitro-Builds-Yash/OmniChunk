@@ -1,565 +1,431 @@
-{% set strategies = units | map(attribute='decision.strategy') | list %}
-<div class="space-y-6">
+{#- Results workspace: a job summary on the left, the cut document on the mat. -#}
+{% set file_list = files or [] %}
+{% set n = units | length %}
+{% set ns = namespace(tokens=0) %}
+{% set order = {} %}{% set per_file = {} %}
+{% macro file_index(uid) -%}
+{{ uid.split("_")[0][1:] if uid[:1] == "f" and "_" in uid and uid.split("_")[0][1:].isdigit() else "0" }}
+{%- endmacro %}
+{% for u in units %}
+{% set ns.tokens = ns.tokens + (u.token_count or 0) %}{% set _ = order.update({u.id: loop.index}) %}
+{% set k = file_index(u.id) | string %}{% set _ = per_file.update({k: per_file.get(k, 0) + 1}) %}
+{% endfor %}
+{% set rel_words = {
+  "has_schema": "Its column summary is",
+  "schema_of": "Column summary for",
+  "captioned_by": "Its caption is in",
+  "captions": "Caption for",
+  "child_of": "Sits under",
+  "references": "Refers to",
+  "explains": "Explains",
+  "illustrated_by": "Illustrated by",
+  "answered_by": "Answered by",
+} %}
+{% macro strategy_label(s) -%}{{ (s or "unknown").replace("_", " ") }}{%- endmacro %}
 
-  <!-- ── Two-Column Results Workspace ──────────────────────────────────────── -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-    
-    <!-- ── Left Sidebar: File & Structure Summary (4 cols) ─────────────────── -->
-    <div class="lg:col-span-4 space-y-6 sticky top-20">
-      
-      <!-- File Metadata Card -->
-      <div class="surface-card p-6 space-y-5">
-        
-        <div class="space-y-1">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">Source File</div>
-          <h2 class="text-lg font-bold text-white truncate" title="{{ job.filename }}">{{ job.filename }}</h2>
-          <div class="text-xs text-[color:var(--text-secondary)] font-mono">Job ID: {{ job.id }}</div>
+<div class="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[290px_minmax(0,1fr)] items-start">
+
+  <!-- ── Job summary ── -->
+  <aside class="lg:sticky lg:top-6" aria-label="Job summary">
+    <div class="paper p-5">
+      <p class="text-[13px] paper-quiet">Job {{ job.id }}</p>
+      <h1 class="h-sec mt-1 text-[21px] leading-tight break-words">{{ title or job.filename }}</h1>
+      <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[14px]">
+        <div><dt class="paper-quiet">Chunks</dt><dd class="text-[20px] font-semibold">{{ n }}</dd></div>
+        <div><dt class="paper-quiet">Tokens</dt><dd class="text-[20px] font-semibold">{{ "{:,}".format(ns.tokens) }}</dd></div>
+        <div><dt class="paper-quiet">Time</dt><dd>{{ totals.wall_clock_s }} s</dd></div>
+        <div><dt class="paper-quiet">AI calls</dt><dd>{{ totals.llm_calls }}{% if totals.cost_usd %}, ${{ "%.4f" | format(totals.cost_usd) }}{% endif %}</dd></div>
+      </dl>
+
+      <details id="job-extra" class="mt-5 group">
+        <summary class="cursor-pointer text-[14px] font-semibold lg:hidden">Files and export</summary>
+        {% if file_list | length > 1 %}
+        <fieldset class="mt-3 lg:mt-0">
+          <legend class="text-[14px] font-semibold">Files</legend>
+          <ul class="mt-2 space-y-1.5">
+            {% for f in file_list %}
+            {% set count = per_file.get(loop.index0 | string, 0) %}
+            <li>
+              <label class="flex items-start gap-2 text-[14px] cursor-pointer">
+                <input type="checkbox" class="file-filter mt-1 accent-[color:var(--ink)]" value="{{ loop.index0 }}" checked>
+                <span class="min-w-0">
+                  <span class="block truncate font-medium">{{ f.filename }}</span>
+                  <span class="block text-[13px] paper-quiet">{{ count }} chunk{{ '' if count == 1 else 's' }}{% if f.profile and f.profile.route %}, {{ strategy_label(f.profile.route) }}{% endif %}</span>
+                </span>
+              </label>
+            </li>
+            {% endfor %}
+          </ul>
+        </fieldset>
+        {% elif profile and profile.route %}
+        <p class="mt-4 text-[14px]"><span class="paper-quiet">Route:</span> {{ strategy_label(profile.route) }}</p>
+        {% endif %}
+
+        <hr class="my-5">
+        <p class="text-[14px] font-semibold">Export</p>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <a class="btn btn-line btn-sm" href="/api/jobs/{{ job.id }}/export?format=langchain" download>LangChain</a>
+          <a class="btn btn-line btn-sm" href="/api/jobs/{{ job.id }}/export?format=llamaindex" download>LlamaIndex</a>
+          <a class="btn btn-line btn-sm" href="/api/jobs/{{ job.id }}/export?format=qdrant" download>Qdrant</a>
+          <a class="btn btn-line btn-sm" href="/api/jobs/{{ job.id }}/units" target="_blank" rel="noopener">Raw JSON</a>
         </div>
+      </details>
+    </div>
+    <a href="/#upload" class="mt-4 inline-block text-[14px] underline underline-offset-4 hover:text-white">Start a new job</a>
+  </aside>
 
-        <div class="border-t border-[color:var(--border-subtle)] pt-4 space-y-3">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">Extracted Structure</div>
-          
-          <div class="space-y-2 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="text-[color:var(--text-secondary)]">Detected Modality</span>
-              <span class="font-medium text-white">{{ profile.route | capitalize if profile else 'Adaptive' }}</span>
-            </div>
-            {% if profile %}
-            {% if profile.heading_count %}
-            <div class="flex items-center justify-between">
-              <span class="text-[color:var(--text-secondary)]">Heading Hierarchy</span>
-              <span class="stat font-medium text-white">{{ profile.heading_count }} sections</span>
-            </div>
-            {% endif %}
-            {% if profile.table_count %}
-            <div class="flex items-center justify-between">
-              <span class="text-[color:var(--text-secondary)]">Embedded Tables</span>
-              <span class="stat font-medium text-white">{{ profile.table_count }} tables</span>
-            </div>
-            {% endif %}
-            {% if profile.figure_count %}
-            <div class="flex items-center justify-between">
-              <span class="text-[color:var(--text-secondary)]">Figures & Images</span>
-              <span class="stat font-medium text-white">{{ profile.figure_count }} images</span>
-            </div>
-            {% endif %}
-            {% if profile.row_count %}
-            <div class="flex items-center justify-between">
-              <span class="text-[color:var(--text-secondary)]">Data Rows</span>
-              <span class="stat font-medium text-white">{{ profile.row_count }} rows</span>
-            </div>
-            {% endif %}
-            {% if profile.total_tokens %}
-            <div class="flex items-center justify-between">
-              <span class="text-[color:var(--text-secondary)]">Total Tokens</span>
-              <span class="stat font-medium text-white">{{ "{:,}".format(profile.total_tokens) }}</span>
-            </div>
-            {% endif %}
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="border-t border-[color:var(--border-subtle)] pt-4 space-y-2 text-xs">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">Output Summary</div>
-          <div class="flex items-center justify-between">
-            <span class="text-[color:var(--text-secondary)]">Knowledge Units</span>
-            <span class="stat font-bold text-white text-sm">{{ totals.units }} units</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[color:var(--text-secondary)]">Processing Time</span>
-            <span class="stat font-medium text-white">{{ totals.wall_clock_s }}s</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[color:var(--text-secondary)]">Incurred Cost</span>
-            <span class="stat font-medium text-emerald-400">${{ "%.4f" | format(totals.cost_usd) }}</span>
-          </div>
-        </div>
-
-        <!-- 1-Click Export Actions -->
-        <div class="border-t border-[color:var(--border-subtle)] pt-4 space-y-2">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--text-muted)]">Export Knowledge</div>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <a href="/api/jobs/{{ job.id }}/export?format=langchain" target="_blank" rel="noopener" class="btn-subtle text-center justify-center">LangChain</a>
-            <a href="/api/jobs/{{ job.id }}/export?format=llamaindex" target="_blank" rel="noopener" class="btn-subtle text-center justify-center">LlamaIndex</a>
-            <a href="/api/jobs/{{ job.id }}/export?format=qdrant" target="_blank" rel="noopener" class="btn-subtle text-center justify-center">Qdrant</a>
-            <a href="/api/jobs/{{ job.id }}/units" target="_blank" rel="noopener" class="btn-subtle text-center justify-center mono !text-[11px]">JSON</a>
-          </div>
-        </div>
-
-      </div>
-
+  <!-- ── Views ── -->
+  <section aria-label="Results">
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="t-chunks" aria-controls="p-chunks" aria-selected="true">Chunks<span class="count">{{ n }}</span></button>
+      <button class="tab" role="tab" id="t-search" aria-controls="p-search" aria-selected="false" tabindex="-1">Search</button>
+      <button class="tab" role="tab" id="t-structure" aria-controls="p-structure" aria-selected="false" tabindex="-1">Structure</button>
+      <button class="tab" role="tab" id="t-summary" aria-controls="p-summary" aria-selected="false" tabindex="-1">Summary</button>
+      <button class="tab" role="tab" id="t-json" aria-controls="p-json" aria-selected="false" tabindex="-1">JSON</button>
     </div>
 
-    <!-- ── Right Main Area: Tabbed Views (8 cols) ──────────────────────────── -->
-    <div class="lg:col-span-8 space-y-6">
-      
-      <!-- Minimal Tab Navigation Bar -->
-      <div class="flex items-center gap-1 border-b border-[color:var(--border-subtle)] pb-2 overflow-x-auto">
-        <button type="button" class="tab-pill is-active" data-tab-target="tab-units">Knowledge Units ({{ units | length }})</button>
-        <button type="button" class="tab-pill" data-tab-target="tab-overview">Overview</button>
-        <button type="button" class="tab-pill" data-tab-target="tab-graph">Structure & Graph</button>
-        <button type="button" class="tab-pill" data-tab-target="tab-search">RAG Search</button>
-        <button type="button" class="tab-pill" data-tab-target="tab-meta">Raw JSON</button>
+    <!-- Chunks -->
+    <div id="p-chunks" role="tabpanel" aria-labelledby="t-chunks" class="pt-5">
+      {% set strategies = units | map(attribute="decision.strategy") | list %}
+      {% if strategies | unique | list | length > 1 %}
+      <div class="mb-4 flex flex-wrap items-center gap-2 text-[14px]" role="group" aria-label="Filter by how the chunk was cut">
+        <span class="on-mat-quiet">Show</span>
+        <button type="button" class="btn btn-sm btn-ink strat-filter" data-strategy="" aria-pressed="true">All {{ n }}</button>
+        {% for s in strategies | unique | sort %}
+        <button type="button" class="btn btn-sm btn-line strat-filter" data-strategy="{{ s }}" aria-pressed="false">{{ strategy_label(s) | capitalize }} {{ strategies | select("equalto", s) | list | length }}</button>
+        {% endfor %}
       </div>
+      {% endif %}
 
-      <!-- ── TAB 1: Knowledge Units (Default Active) ───────────────────────── -->
-      <div id="tab-units" class="tab-content space-y-4">
-        
-        <!-- Filter Bar -->
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <button data-filter="all" class="unit-filter-btn px-2.5 py-1 rounded bg-white/[0.08] text-white font-medium">All</button>
-          {% for s in strategies | unique | sort %}
-          <button data-filter="strategy:{{ s }}" class="unit-filter-btn px-2.5 py-1 rounded bg-white/[0.03] hover:bg-white/[0.06] text-[color:var(--text-secondary)] capitalize">
-            {{ s.replace('_', ' ') }}
-          </button>
-          {% endfor %}
+      {% if n > 1 %}
+      <nav class="mb-6" aria-label="Cut map">
+        <p class="mb-2 text-[13px] on-mat-quiet">Cut map: each block is a chunk, as wide as its token count. Select one to jump to it.</p>
+        <div class="cutmap">
+          {% for u in units %}<a href="#{{ u.id }}" data-goto="{{ u.id }}" style="flex-grow: {{ [u.token_count or 1, 1] | max }}" title="Chunk {{ loop.index }}: {{ u.token_count }} tokens" aria-label="Chunk {{ loop.index }}, {{ u.token_count }} tokens"></a>{% endfor %}
         </div>
+      </nav>
+      {% endif %}
 
-        <!-- Units Feed -->
-        <div class="space-y-4" id="unit-feed">
-          {% for u in units %}
-          {% set kind = u.metadata.get("element_kind") %}
-          <article class="unit-card surface-card p-6 space-y-4"
-                   id="{{ u.id }}"
-                   data-strategy="{{ u.decision.strategy }}"
-                   data-flagged="{{ 1 if u.decision.escalation_flags else 0 }}"
-                   data-vetoed="{{ 1 if u.decision.vetoed_cuts else 0 }}">
-            
-            <!-- Unit Header & Breadcrumbs -->
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                  <span class="mono text-xs font-semibold text-[color:var(--accent-blue)]">Knowledge Unit #{{ "%03d" | format(loop.index) }}</span>
-                  <span class="text-[11px] text-[color:var(--text-muted)] font-mono">({{ u.id }})</span>
-                </div>
-                {% if u.context.heading_path %}
-                <div class="text-sm font-semibold text-white">
-                  {{ u.context.heading_path | join(" → ") }}
-                </div>
-                {% endif %}
-              </div>
-              <div class="text-right font-mono text-[11px] text-[color:var(--text-muted)]">
-                {{ u.token_count }} tokens {% if u.provenance.page %}· p.{{ u.provenance.page }}{% endif %}
-              </div>
-            </div>
+      {% if not units %}
+      <div class="paper p-6"><p>No chunks came out of this job. Check the Summary tab for warnings.</p></div>
+      {% endif %}
 
-            <!-- Situating Context Box (If Enriched) -->
-            {% if u.context.situating_summary %}
-            <div class="p-3 rounded-[var(--radius-sm)] bg-white/[0.03] border border-[color:var(--border-subtle)] text-xs text-[color:var(--text-secondary)] leading-relaxed">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--accent-blue)] block mb-0.5">Context Summary</span>
-              {{ u.context.situating_summary }}
-            </div>
+      {% set prev = namespace(file=none) %}
+      {% for u in units %}
+      {% set fi = file_index(u.id) %}
+      {% set kind = u.metadata.get("element_kind") if u.metadata else none %}
+      {% set long = (u.token_count or 0) > 110 or kind == "row_group" %}
+      {% set links = u.relationships | rejectattr("type", "in", ["next", "previous", "parent_of"]) | selectattr("target_id", "in", order) | list %}
+      <article class="chunk" data-file="{{ fi }}" data-strategy="{{ u.decision.strategy }}">
+        {% if prev.file is not none and prev.file != fi %}
+        <p class="mt-8 mb-3 h-sec text-[17px]">{{ file_list[fi | int].filename if file_list | length > fi | int else "Next file" }}</p>
+        {% elif not loop.first %}
+        <div class="cut">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>
+          <span class="cut-text">{{ u.decision.reason }}</span>
+          <span class="cut-rule" aria-hidden="true"></span>
+        </div>
+        {% elif loop.first and file_list | length > 1 %}
+        <p class="mb-3 h-sec text-[17px]">{{ file_list[fi | int].filename if file_list | length > fi | int else "" }}</p>
+        {% endif %}
+        {% set prev.file = fi %}
+
+        <div class="grid gap-x-6 gap-y-2 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_250px]">
+          <div id="{{ u.id }}" class="slip paper">
+            <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4">
+              <h2 class="text-[15px] font-semibold">Chunk {{ loop.index }}</h2>
+              {% if u.context and u.context.heading_path %}
+              <p class="min-w-0 flex-1 truncate text-[14px] paper-quiet" title="{{ u.context.heading_path | join(' › ') }}">{{ u.context.heading_path | join(" › ") }}</p>
+              {% else %}<span class="flex-1"></span>{% endif %}
+              <p class="text-[13px] paper-quiet">{{ u.token_count }} tokens, {{ strategy_label(u.decision.strategy) }}{% if u.provenance and u.provenance.page %}, page {{ u.provenance.page }}{% endif %}</p>
+            </header>
+
+            {% if u.context and u.context.situating_summary %}
+            <p class="mx-5 mt-3 border-l-2 border-[color:var(--ink)] pl-3 serif italic text-[15px]">
+              <span class="not-italic font-semibold" style="font-family: var(--sans)">AI context:</span> {{ u.context.situating_summary }}
+            </p>
             {% endif %}
 
-            <!-- Content Area -->
-            <div class="text-sm text-[color:var(--text-primary)] leading-relaxed pt-1">
+            <div id="body-{{ u.id }}" class="slip-body mt-3 px-5 {{ 'is-clamped' if long }}">
               {% if kind == "row_group" %}
-              <div class="max-h-80 overflow-auto rounded border border-[color:var(--border-subtle)] bg-[color:var(--bg-page)]">
-                <table class="datatable w-full text-xs">
-                  {% for line in u.content.split("\n") %}
-                  {% if loop.index == 1 %}
-                  <thead><tr>{% for c in line.strip("|").split("|") %}<th>{{ c.strip() }}</th>{% endfor %}</tr></thead><tbody>
-                  {% elif loop.index > 2 %}
-                  <tr>{% for c in line.strip("|").split("|") %}<td>{{ c.strip() }}</td>{% endfor %}</tr>
+              <div class="overflow-x-auto pb-2">
+                <table class="grid-table">
+                  {% for line in u.content.split("\n") if line.strip() %}
+                  {% if loop.first %}
+                  <thead><tr>{% for c in line.strip().strip("|").split("|") %}<th scope="col">{{ c.strip() }}</th>{% endfor %}</tr></thead><tbody>
+                  {% elif not line.strip().startswith("|-") and not line.strip().startswith("|:") %}
+                  <tr>{% for c in line.strip().strip("|").split("|") %}<td>{{ c.strip() }}</td>{% endfor %}</tr>
                   {% endif %}
                   {% endfor %}
                   </tbody>
                 </table>
               </div>
               {% elif kind == "schema_card" %}
-              <pre class="mono p-3 rounded bg-[color:var(--bg-page)] text-xs text-cyan-300 overflow-x-auto border border-[color:var(--border-subtle)]">{{ u.content }}</pre>
+              <pre class="mono whitespace-pre-wrap text-[13px] leading-relaxed pb-2">{{ u.content }}</pre>
               {% else %}
-              <p class="whitespace-pre-wrap">{{ u.content }}</p>
+              <div class="serif whitespace-pre-wrap text-[16px] leading-[1.65] pb-2 max-w-[75ch]">{{ u.content }}</div>
               {% endif %}
             </div>
 
-            <!-- Explainability: "Why was this chunk created?" Drawer -->
-            <details class="group pt-2 border-t border-[color:var(--border-subtle)] text-xs">
-              <summary class="cursor-pointer text-[color:var(--accent-blue)] hover:underline font-medium flex items-center justify-between list-none">
-                <span>Why was this chunk created?</span>
-                <span class="text-[11px] text-[color:var(--text-muted)] group-open:rotate-180 transition-transform">▾</span>
-              </summary>
-              
-              <div class="pt-4 space-y-4 text-xs text-[color:var(--text-secondary)]">
-                
-                <!-- Decision Explanation -->
-                <div class="space-y-1">
-                  <div class="text-[11px] font-semibold text-white uppercase tracking-wider">Decision</div>
-                  <p class="leading-relaxed">{{ u.decision.reason }}</p>
+            <footer class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pb-4 pt-2 text-[14px]">
+              {% if long %}
+              <button type="button" class="expand btn btn-line btn-sm" aria-expanded="false" aria-controls="body-{{ u.id }}">Show all</button>
+              {% endif %}
+              <details class="w-full group">
+                <summary class="cursor-pointer w-fit font-semibold underline underline-offset-4 decoration-[color:var(--edge)] hover:decoration-[color:var(--ink)]">Why this chunk</summary>
+                <div class="mt-3 space-y-3 text-[14px]">
+                  <p>{{ u.decision.reason }}</p>
+                  {% if u.metadata and u.metadata.get("size_reason") %}
+                  <p><span class="paper-quiet">Size set by:</span> {{ u.metadata.size_reason | map("replace", "_", " ") | join(", ") }}</p>
+                  {% endif %}
+                  {% if u.metadata and u.metadata.get("attached_context") %}
+                  <div><p class="paper-quiet">Context attached to it:</p>
+                    <ul class="mt-1 list-disc pl-5">{% for c in u.metadata.attached_context %}<li>{{ c }}</li>{% endfor %}</ul></div>
+                  {% endif %}
+                  {% if u.decision.signals %}
+                  <div><p class="paper-quiet">Measurements behind the cut:</p>
+                    <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+                      {% for k, v in u.decision.signals.items() %}
+                      <dt>{{ k.replace("_", " ") }}</dt><dd>{{ v | round(3) if v is number else v }}</dd>
+                      {% endfor %}
+                    </dl></div>
+                  {% endif %}
+                  {% if u.context_completeness is not none %}
+                  <p><span class="paper-quiet">Context completeness:</span> {{ (u.context_completeness * 100) | round | int }}%{% if u.missing_context %}, missing {{ u.missing_context | join(", ") }}{% endif %}</p>
+                  {% endif %}
+                  {% if u.decision.escalation_flags %}
+                  <p><span class="paper-quiet">Flagged for AI context:</span> {{ u.decision.escalation_flags | join(", ") }}</p>
+                  {% endif %}
+                  {% if links %}
+                  <div><p class="paper-quiet">Linked chunks:</p>
+                    <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                      {% for r in links %}<li><a class="underline underline-offset-4" href="#{{ r.target_id }}" data-goto="{{ r.target_id }}">chunk {{ order[r.target_id] }}</a> <span class="paper-quiet">({{ r.type.replace("_", " ") }})</span></li>{% endfor %}
+                    </ul></div>
+                  {% endif %}
+                  {% if u.decision.severed_refs %}
+                  <p><span class="paper-quiet">References that point outside this chunk:</span> {{ u.decision.severed_refs }}</p>
+                  {% endif %}
                 </div>
+              </details>
+            </footer>
+          </div>
 
-                <!-- Boundary Signals Bars -->
-                <div class="space-y-2">
-                  <div class="text-[11px] font-semibold text-white uppercase tracking-wider">Boundary Signals</div>
-                  
-                  <div class="space-y-1.5">
-                    <div>
-                      <div class="flex items-center justify-between text-[11px] text-[color:var(--text-muted)] mb-0.5">
-                        <span>Structural Boundary</span>
-                        <span class="stat font-medium text-white">92%</span>
-                      </div>
-                      <div class="h-1 w-full bg-white/[0.06] rounded-full overflow-hidden">
-                        <div class="h-full bg-[color:var(--accent-blue)] rounded-full" style="width: 92%"></div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div class="flex items-center justify-between text-[11px] text-[color:var(--text-muted)] mb-0.5">
-                        <span>Semantic Topic Continuity</span>
-                        <span class="stat font-medium text-white">84%</span>
-                      </div>
-                      <div class="h-1 w-full bg-white/[0.06] rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-500 rounded-full" style="width: 84%"></div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div class="flex items-center justify-between text-[11px] text-[color:var(--text-muted)] mb-0.5">
-                        <span>Relationship Preservation</span>
-                        <span class="stat font-medium text-white">100%</span>
-                      </div>
-                      <div class="h-1 w-full bg-white/[0.06] rounded-full overflow-hidden">
-                        <div class="h-full bg-teal-400 rounded-full" style="width: 100%"></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {% if u.decision.vetoed_cuts %}
-                <div class="space-y-1 pt-1">
-                  <div class="text-[11px] font-semibold text-amber-300 uppercase tracking-wider">Vetoed Destructive Cuts</div>
-                  {% for v in u.decision.vetoed_cuts %}
-                  <div class="text-[11px] text-amber-200/80">🛡 {{ v }}</div>
-                  {% endfor %}
-                </div>
-                {% endif %}
-
-              </div>
-            </details>
-
-          </article>
-          {% endfor %}
+          {% if u.decision.vetoed_cuts or links %}
+          <div class="space-y-2.5 xl:pt-3">
+            {% for v in u.decision.vetoed_cuts %}
+            <p class="note"><strong class="font-semibold">Kept together.</strong> {{ v[:1] | upper }}{{ v[1:] }}</p>
+            {% endfor %}
+            {% for r in links[:4] %}
+            <p class="note">{{ rel_words.get(r.type, r.type.replace("_", " ") | capitalize) }}
+              <a class="underline underline-offset-4 hover:text-white goto" href="#{{ r.target_id }}" data-goto="{{ r.target_id }}">chunk {{ order[r.target_id] }}</a>.</p>
+            {% endfor %}
+            {% if links | length > 4 %}
+            <p class="note">And {{ links | length - 4 }} more link{{ '' if links | length == 5 else 's' }}, listed under "Why this chunk".</p>
+            {% endif %}
+          </div>
+          {% endif %}
         </div>
-
-      </div>
-
-      <!-- ── TAB 2: Overview ──────────────────────────────────────────────── -->
-      <div id="tab-overview" class="tab-content hidden space-y-6">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-          <div class="surface-card p-4 space-y-1">
-            <div class="stat text-2xl font-bold text-white">{{ totals.units }}</div>
-            <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider">Knowledge Units</div>
-          </div>
-          <div class="surface-card p-4 space-y-1">
-            <div class="stat text-2xl font-bold text-emerald-400">{{ totals.tier0_pct }}%</div>
-            <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider">Context Preserved</div>
-          </div>
-          <div class="surface-card p-4 space-y-1">
-            <div class="stat text-2xl font-bold text-white">{{ totals.llm_calls }}</div>
-            <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider">Model Invocations</div>
-          </div>
-          <div class="surface-card p-4 space-y-1">
-            <div class="stat text-2xl font-bold text-white">{{ totals.wall_clock_s }}s</div>
-            <div class="text-[11px] text-[color:var(--text-muted)] uppercase tracking-wider">Processing Time</div>
-          </div>
-        </div>
-
-        {% if cleaning and cleaning.total_fixes %}
-        <div class="surface-card p-5 space-y-3">
-          <h3 class="text-sm font-semibold text-white">Pre-Processing & Noise Cleaning</h3>
-          <p class="text-xs text-[color:var(--text-secondary)] leading-relaxed">
-            Removed {{ "{:,}".format(cleaning.total_fixes) }} extraction artifacts across {{ cleaning.elements_changed }} structural elements without altering source semantics.
-          </p>
-        </div>
-        {% endif %}
-      </div>
-
-      <!-- ── TAB 3: Structure & Graph ─────────────────────────────────────── -->
-      <div id="tab-graph" class="tab-content hidden space-y-4">
-        {% if graph and graph.edges %}
-        <div class="surface-card p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-semibold text-white">Context Graph & Constraint Explorer</h3>
-              <p class="text-xs text-[color:var(--text-muted)]">{{ graph.nodes | length }} elements mapped · {{ graph.edges | length }} cross-relationship constraints</p>
-            </div>
-            <div class="flex items-center gap-1">
-              <button id="btn-show-2d" class="btn-subtle !py-1 !px-2.5 text-xs font-semibold">2D View</button>
-              <button id="btn-show-arc" class="btn-subtle !py-1 !px-2.5 text-xs">Arc View</button>
-            </div>
-          </div>
-
-          <div id="canvas-container" class="rounded-[var(--radius-md)] bg-[#050811] p-1 border border-[color:var(--border-subtle)]">
-            <canvas id="topo-canvas" class="w-full h-80 block cursor-grab"></canvas>
-          </div>
-          
-          <div id="arc-container" class="hidden overflow-x-auto rounded-[var(--radius-md)] bg-[#050811] p-2 border border-[color:var(--border-subtle)]">
-            <svg id="arc" width="100%" height="190" style="min-width:640px"></svg>
-          </div>
-          
-          <div id="graph-inspector" class="text-xs text-[color:var(--text-muted)] truncate font-mono">
-            Click or hover over elements to inspect constraint edges
-          </div>
-          <script id="graph-data" type="application/json">{{ graph | tojson }}</script>
-        </div>
-        {% else %}
-        <div class="surface-card p-8 text-center text-xs text-[color:var(--text-muted)]">
-          No relationship graph available for this job.
-        </div>
-        {% endif %}
-      </div>
-
-      <!-- ── TAB 4: RAG Search Workbench ──────────────────────────────────── -->
-      <div id="tab-search" class="tab-content hidden space-y-4">
-        <div class="surface-card p-6 space-y-4">
-          <div>
-            <h3 class="text-sm font-semibold text-white">Semantic QA Search</h3>
-            <p class="text-xs text-[color:var(--text-muted)]">Query generated knowledge units ranked over situated vector embeddings.</p>
-          </div>
-
-          <form hx-post="/jobs/{{ job.id }}/query" hx-target="#query-results" hx-swap="outerHTML" class="space-y-3">
-            <div class="flex gap-2">
-              <input name="q" autocomplete="off" class="w-full rounded-[var(--radius-sm)] px-3.5 py-2.5 bg-[color:var(--bg-page)] border border-[color:var(--border-subtle)] text-sm text-white focus:outline-none focus:border-[color:var(--accent-blue)]"
-                     placeholder="Ask a question about this content…">
-              <button type="submit" class="btn-primary-action !py-2 !px-4 text-xs font-semibold shrink-0">Search</button>
-            </div>
-            <div id="query-results"></div>
-          </form>
-        </div>
-      </div>
-
-      <!-- ── TAB 5: Raw JSON Metadata ──────────────────────────────────────── -->
-      <div id="tab-meta" class="tab-content hidden space-y-4">
-        <div class="surface-card p-5 space-y-3">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-white">Full Knowledge Units JSON</span>
-            <a href="/api/jobs/{{ job.id }}/units" target="_blank" rel="noopener" class="text-[color:var(--accent-blue)] hover:underline font-mono">Open in new tab ↗</a>
-          </div>
-          <pre class="mono p-4 rounded bg-[#050811] text-xs text-[color:var(--text-secondary)] max-h-96 overflow-auto border border-[color:var(--border-subtle)]">{{ units | tojson(indent=2) }}</pre>
-        </div>
-      </div>
-
+      </article>
+      {% endfor %}
     </div>
 
-  </div>
+    <!-- Search -->
+    <div id="p-search" role="tabpanel" aria-labelledby="t-search" class="pt-5" hidden>
+      <div class="paper p-5 sm:p-6">
+        <form hx-post="/jobs/{{ job.id }}/query" hx-target="#query-results" hx-swap="outerHTML" hx-indicator="#search-busy" class="flex flex-col gap-2 sm:flex-row">
+          <label for="q" class="sr-only">Search this job's chunks</label>
+          <input id="q" name="q" type="search" required autocomplete="off"
+                 class="min-w-0 flex-1 rounded-[6px] border border-[color:var(--edge)] px-3 py-2.5 text-[15px] text-[color:var(--ink)]"
+                 placeholder="Ask about the content, or paste an exact value like an order ID">
+          <button type="submit" class="btn btn-ink">Search</button>
+        </form>
+        <p class="mt-2 text-[13px] paper-quiet">Ranks by keyword match and meaning together, then adds the chunks each result depends on. <span id="search-busy" class="htmx-indicator">Searching…</span></p>
+      </div>
+      <div id="query-results"></div>
+    </div>
 
+    <!-- Structure -->
+    <div id="p-structure" role="tabpanel" aria-labelledby="t-structure" class="pt-5" hidden>
+      {% if graph and graph.nodes %}
+      {% set node_text = {} %}
+      {% for node in graph.nodes %}{% set _ = node_text.update({node.id: node}) %}{% endfor %}
+      {% set real_edges = graph.edges | rejectattr("type", "in", ["next", "previous"]) | list %}
+      <div class="paper p-5 sm:p-6">
+        <h2 class="h-sec text-[19px]">What OmniChunk found before cutting</h2>
+        <p class="mt-1 text-[14px] paper-quiet">{{ graph.nodes | length }} parts across the files, with {{ real_edges | length }} links that the cuts had to respect.</p>
+
+        {% if real_edges %}
+        <h3 class="mt-5 text-[15px] font-semibold">Links</h3>
+        <ul class="mt-2 divide-y divide-[color:var(--edge)] text-[14px]">
+          {% for e in real_edges[:80] %}
+          {% set s = node_text.get(e.source) %}{% set t = node_text.get(e.target) %}
+          <li class="py-2">
+            <span class="font-medium">{{ (s.kind if s else e.source) | capitalize }}</span>
+            <span class="paper-quiet">{{ e.type.replace("_", " ") }}</span>
+            <span class="font-medium">{{ (t.kind if t else e.target) }}</span>
+            {% if e.evidence %}<span class="paper-quiet">: {{ e.evidence }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        <h3 class="mt-6 text-[15px] font-semibold">Outline</h3>
+        {% set outline = namespace(file=none) %}
+        <ol class="mt-2 text-[14px]">
+          {% for node in graph.nodes[:400] %}
+          {% set nf = file_index(node.id) %}
+          {% if file_list | length > 1 and nf != outline.file %}
+          <li class="mt-4 mb-1 font-semibold">{{ file_list[nf | int].filename if file_list | length > nf | int else "" }}</li>
+          {% set outline.file = nf %}
+          {% endif %}
+          <li class="flex gap-3 py-1 border-b border-[color:var(--edge)] last:border-b-0">
+            <span class="w-20 shrink-0 paper-quiet">{{ node.kind | capitalize }}</span>
+            <span class="min-w-0 truncate {{ 'font-semibold' if node.kind == 'heading' }}">{{ (node.text or "").split("\n")[0][:140] }}</span>
+            {% if node.page %}<span class="ml-auto shrink-0 paper-quiet">p. {{ node.page }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+        {% if graph.nodes | length > 400 %}<p class="mt-2 text-[13px] paper-quiet">Showing the first 400 of {{ graph.nodes | length }} parts. The JSON tab has all of them.</p>{% endif %}
+      </div>
+      {% else %}
+      <div class="paper p-6"><p>No structure map was saved for this job.</p></div>
+      {% endif %}
+    </div>
+
+    <!-- Summary -->
+    <div id="p-summary" role="tabpanel" aria-labelledby="t-summary" class="pt-5 space-y-5" hidden>
+      <div class="paper p-5 sm:p-6">
+        <h2 class="h-sec text-[19px]">How each file was handled</h2>
+        <ul class="mt-3 divide-y divide-[color:var(--edge)]">
+          {% for f in file_list %}
+          <li class="py-3 text-[15px]">
+            <p class="font-semibold">{{ f.filename }}</p>
+            {% if f.profile %}
+            <p class="mt-0.5"><span class="paper-quiet">Route:</span> {{ strategy_label(f.profile.route) }}{% if f.profile.route_reason %}. {{ f.profile.route_reason }}{% endif %}</p>
+            {% endif %}
+            {% if f.cleaning and f.cleaning.total_fixes %}
+            <p class="mt-0.5 paper-quiet">Cleaned {{ f.cleaning.total_fixes }} extraction artifacts in {{ f.cleaning.elements_changed }} parts.</p>
+            {% endif %}
+            {% for w in f.warnings or [] %}<p class="mt-1 border-l-2 border-[color:var(--error)] pl-2 text-[14px]">{{ w }}</p>{% endfor %}
+          </li>
+          {% else %}
+          <li class="py-3 text-[15px]">{{ job.filename }}{% if profile and profile.route %}: {{ strategy_label(profile.route) }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="paper p-5 sm:p-6">
+        <h2 class="h-sec text-[19px]">Totals</h2>
+        <dl class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-4 text-[15px]">
+          <div><dt class="paper-quiet">Chunks</dt><dd class="text-[22px] font-semibold">{{ n }}</dd></div>
+          <div><dt class="paper-quiet">Tokens</dt><dd class="text-[22px] font-semibold">{{ "{:,}".format(ns.tokens) }}</dd></div>
+          <div><dt class="paper-quiet">Processing time</dt><dd class="text-[22px] font-semibold">{{ totals.wall_clock_s }} s</dd></div>
+          <div><dt class="paper-quiet">Flagged for AI context</dt><dd class="text-[22px] font-semibold">{{ totals.flagged_for_enrichment }}</dd></div>
+          <div><dt class="paper-quiet">Given AI context</dt><dd class="text-[22px] font-semibold">{{ totals.enriched }}</dd></div>
+          <div><dt class="paper-quiet">Model cost</dt><dd class="text-[22px] font-semibold">${{ "%.4f" | format(totals.cost_usd) }}</dd></div>
+        </dl>
+        {% if totals.near_duplicates %}<p class="mt-4 text-[14px]">{{ totals.near_duplicates }} chunk{{ '' if totals.near_duplicates == 1 else 's' }} repeat earlier text almost word for word; search shows each text once.</p>{% endif %}
+        {% for w in totals.warnings or [] %}<p class="mt-2 border-l-2 border-[color:var(--error)] pl-2 text-[14px]">{{ w }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <!-- JSON (fetched when opened, so big jobs stay light) -->
+    <div id="p-json" role="tabpanel" aria-labelledby="t-json" class="pt-5" hidden>
+      <div class="paper p-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="h-sec text-[19px]">Chunks as JSON</h2>
+          <a class="btn btn-line btn-sm" href="/api/jobs/{{ job.id }}/units" target="_blank" rel="noopener">Open in a new tab</a>
+        </div>
+        <pre id="json-view" class="mono mt-4 max-h-[70vh] overflow-auto rounded-[3px] bg-[color:var(--paper-alt)] p-4 text-[12px]" data-src="/api/jobs/{{ job.id }}/units">Loading…</pre>
+      </div>
+    </div>
+  </section>
 </div>
 
-<!-- ── Client Script: Tabs, Filters, and Graph Rendering ────────────────── -->
 <script>
 (() => {
-  // ── Tab Switching ──
-  const tabPills = document.querySelectorAll('.tab-pill');
-  const tabContents = document.querySelectorAll('.tab-content');
+  // Files and export: always open on wide screens, folded on phones.
+  const extra = document.getElementById('job-extra');
+  if (extra && window.matchMedia('(min-width: 1024px)').matches) extra.open = true;
 
-  tabPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      tabPills.forEach(p => p.classList.remove('is-active'));
-      pill.classList.add('is-active');
-
-      const targetId = pill.dataset.tabTarget;
-      tabContents.forEach(c => {
-        if (c.id === targetId) {
-          c.classList.remove('hidden');
-        } else {
-          c.classList.add('hidden');
-        }
-      });
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(tab, focus) {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+    if (tab.id === 't-json') loadJson();
+    if (tab.id === 't-search') document.getElementById('q').focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true); }
     });
   });
 
-  // ── Strategy Filter Buttons ──
-  const filterBtns = document.querySelectorAll('.unit-filter-btn');
-  const cards = document.querySelectorAll('#unit-feed .unit-card');
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach(b => {
-        b.className = 'unit-filter-btn px-2.5 py-1 rounded bg-white/[0.03] hover:bg-white/[0.06] text-[color:var(--text-secondary)] capitalize';
-      });
-      btn.className = 'unit-filter-btn px-2.5 py-1 rounded bg-white/[0.08] text-white font-medium capitalize';
-      const f = btn.dataset.filter;
-      cards.forEach(c => {
-        const show = f === 'all'
-          || (f.startsWith('strategy:') && c.dataset.strategy === f.slice(9));
-        c.style.display = show ? '' : 'none';
-      });
+  let jsonLoaded = false;
+  async function loadJson() {
+    if (jsonLoaded) return;
+    jsonLoaded = true;
+    const pre = document.getElementById('json-view');
+    try {
+      const r = await fetch(pre.dataset.src);
+      pre.textContent = JSON.stringify(await r.json(), null, 2);
+    } catch { pre.textContent = 'Could not load the JSON. Use "Open in a new tab".'; jsonLoaded = false; }
+  }
+
+  // Expand / collapse long chunks
+  document.querySelectorAll('.expand').forEach((b) => b.addEventListener('click', () => {
+    const body = document.getElementById(b.getAttribute('aria-controls'));
+    const open = b.getAttribute('aria-expanded') === 'true';
+    body.classList.toggle('is-clamped', open);
+    b.setAttribute('aria-expanded', !open);
+    b.textContent = open ? 'Show all' : 'Show less';
+  }));
+
+  // Filters: files (checkboxes) and how the chunk was cut (buttons)
+  let strategy = '';
+  function applyFilters() {
+    const files = new Set([...document.querySelectorAll('.file-filter')].filter((c) => c.checked).map((c) => c.value));
+    const anyFileFilter = document.querySelectorAll('.file-filter').length > 0;
+    document.querySelectorAll('#p-chunks .chunk').forEach((a) => {
+      const okFile = !anyFileFilter || files.has(a.dataset.file);
+      const okStrat = !strategy || a.dataset.strategy === strategy;
+      a.hidden = !(okFile && okStrat);
     });
+  }
+  document.querySelectorAll('.file-filter').forEach((c) => c.addEventListener('change', applyFilters));
+  document.querySelectorAll('.strat-filter').forEach((b) => b.addEventListener('click', () => {
+    strategy = b.dataset.strategy;
+    document.querySelectorAll('.strat-filter').forEach((x) => {
+      const on = x === b;
+      x.setAttribute('aria-pressed', on);
+      x.classList.toggle('btn-ink', on);
+      x.classList.toggle('btn-line', !on);
+    });
+    applyFilters();
+  }));
+
+  // Jump to a chunk from a note or a search result
+  window.omniGoto = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    document.querySelectorAll('.cutmap a').forEach((a) => a.classList.toggle('is-here', a.dataset.goto === id));
+    select(document.getElementById('t-chunks'));
+    el.closest('.chunk').hidden = false;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('is-flash');
+    setTimeout(() => el.classList.remove('is-flash'), 1600);
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-goto]');
+    if (!a) return;
+    e.preventDefault();
+    window.omniGoto(a.dataset.goto);
   });
-
-  // ── Graph Rendering ──
-  const dataEl = document.getElementById('graph-data');
-  if (!dataEl) return;
-  const g = JSON.parse(dataEl.textContent);
-
-  const btn2D = document.getElementById('btn-show-2d');
-  const btnArc = document.getElementById('btn-show-arc');
-  const canvasContainer = document.getElementById('canvas-container');
-  const arcContainer = document.getElementById('arc-container');
-  const inspector = document.getElementById('graph-inspector');
-
-  if (btn2D && btnArc && canvasContainer && arcContainer) {
-    btn2D.addEventListener('click', () => {
-      btn2D.className = 'btn-subtle !py-1 !px-2.5 text-xs font-semibold';
-      btnArc.className = 'btn-subtle !py-1 !px-2.5 text-xs';
-      canvasContainer.classList.remove('hidden');
-      arcContainer.classList.add('hidden');
-    });
-    btnArc.addEventListener('click', () => {
-      btnArc.className = 'btn-subtle !py-1 !px-2.5 text-xs font-semibold';
-      btn2D.className = 'btn-subtle !py-1 !px-2.5 text-xs';
-      arcContainer.classList.remove('hidden');
-      canvasContainer.classList.add('hidden');
-    });
-  }
-
-  const canvas = document.getElementById('topo-canvas');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    let width = canvas.clientWidth || 700;
-    let height = canvas.clientHeight || 320;
-    canvas.width = width * window.devicePixelRatio;
-    canvas.height = height * window.devicePixelRatio;
-    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-
-    const nodes = g.nodes.map((n, i) => {
-      const angle = (i / Math.max(1, g.nodes.length)) * Math.PI * 2;
-      const radius = Math.min(width, height) * 0.35 + (i % 3) * 15;
-      return {
-        id: n.id,
-        kind: n.kind,
-        text: n.text || '',
-        x: width / 2 + Math.cos(angle) * radius,
-        y: height / 2 + Math.sin(angle) * radius,
-        vx: 0,
-        vy: 0,
-        r: ['table', 'figure', 'heading'].includes(n.kind) ? 7 : 5,
-      };
-    });
-
-    const nodeMap = new Map(nodes.map(n => [n.id, n]));
-    const nonLinearEdges = g.edges.filter(e => e.type !== 'next' && e.type !== 'previous');
-
-    let selectedNode = null;
-    let hoveredNode = null;
-
-    function stepSimulation() {
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const dx = nodes[j].x - nodes[i].x;
-          const dy = nodes[j].y - nodes[i].y;
-          const dist = Math.hypot(dx, dy) || 1;
-          if (dist < 160) {
-            const force = (160 - dist) / dist * 0.05;
-            nodes[i].vx -= dx * force;
-            nodes[i].vy -= dy * force;
-            nodes[j].vx += dx * force;
-            nodes[j].vy += dy * force;
-          }
-        }
-      }
-
-      nonLinearEdges.forEach(e => {
-        const u = nodeMap.get(e.source), v = nodeMap.get(e.target);
-        if (!u || !v) return;
-        const dx = v.x - u.x;
-        const dy = v.y - u.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const force = (dist - 80) * 0.005;
-        u.vx += dx * force;
-        u.vy += dy * force;
-        v.vx -= dx * force;
-        v.vy -= dy * force;
-      });
-
-      nodes.forEach(n => {
-        n.x += n.vx * 0.85;
-        n.y += n.vy * 0.85;
-        n.vx *= 0.75;
-        n.vy *= 0.75;
-        n.x = Math.max(15, Math.min(width - 15, n.x));
-        n.y = Math.max(15, Math.min(height - 15, n.y));
-      });
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-
-      nonLinearEdges.forEach(e => {
-        const u = nodeMap.get(e.source), v = nodeMap.get(e.target);
-        if (!u || !v) return;
-        ctx.beginPath();
-        ctx.moveTo(u.x, u.y);
-        ctx.lineTo(v.x, v.y);
-        ctx.strokeStyle = 'rgba(59, 130, 246, 0.4)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      });
-
-      nodes.forEach(n => {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        ctx.fillStyle = n.kind === 'heading' ? '#3B82F6' : n.kind === 'table' ? '#06B6D4' : '#94A3B8';
-        ctx.fill();
-      });
-    }
-
-    function loop() {
-      stepSimulation();
-      draw();
-      requestAnimationFrame(loop);
-    }
-    loop();
-
-    canvas.addEventListener('mousemove', e => {
-      const rect = canvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      const hit = nodes.find(n => Math.hypot(n.x - mx, n.y - my) <= n.r + 4);
-      if (hit !== hoveredNode) {
-        hoveredNode = hit;
-        canvas.style.cursor = hit ? 'pointer' : 'grab';
-        if (hit && inspector) {
-          inspector.textContent = `${hit.id} (${hit.kind}): ${hit.text.slice(0, 50)}…`;
-        }
-      }
-    });
-  }
-
-  // ── Arc Diagram ──
-  const svg = document.getElementById('arc');
-  if (svg) {
-    const idx = new Map(g.nodes.map((n, i) => [n.id, i]));
-    const W = Math.max(600, g.nodes.length * 8), H = 190, BASE = 150, PAD = 16;
-    const x = i => PAD + (i * (W - 2 * PAD)) / Math.max(1, g.nodes.length - 1);
-    const ns = 'http://www.w3.org/2000/svg';
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-
-    const axis = document.createElementNS(ns, 'line');
-    axis.setAttribute('x1', PAD); axis.setAttribute('x2', W - PAD);
-    axis.setAttribute('y1', BASE); axis.setAttribute('y2', BASE);
-    axis.setAttribute('stroke', 'rgba(255, 255, 255, 0.1)');
-    svg.appendChild(axis);
-
-    for (const e of g.edges) {
-      if (e.type === 'next' || e.type === 'previous') continue;
-      const a = idx.get(e.source), b = idx.get(e.target);
-      if (a === undefined || b === undefined) continue;
-      const x1 = x(a), x2 = x(b), r = Math.abs(x2 - x1) / 2;
-      const h = Math.min(BASE - 14, Math.max(14, r * 0.85));
-      const p = document.createElementNS(ns, 'path');
-      p.setAttribute('d', `M ${x1} ${BASE} A ${r} ${h} 0 0 ${x2 > x1 ? 1 : 0} ${x2} ${BASE}`);
-      p.setAttribute('fill', 'none');
-      p.setAttribute('stroke', 'rgba(59, 130, 246, 0.5)');
-      p.setAttribute('stroke-width', 1.2);
-      svg.appendChild(p);
-    }
-    g.nodes.forEach((n, i) => {
-      const c = document.createElementNS(ns, 'circle');
-      c.setAttribute('cx', x(i)); c.setAttribute('cy', BASE);
-      c.setAttribute('r', 3);
-      c.setAttribute('fill', '#94A3B8');
-      svg.appendChild(c);
-    });
-  }
 })();
 </script>

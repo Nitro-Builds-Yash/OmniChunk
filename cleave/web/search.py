@@ -254,6 +254,39 @@ def search_units(job_id: str, query: str) -> list[tuple[float, dict]]:
     return [(h.score / top, h.unit) for h in hits]
 
 
+def unit_positions(job_id: str) -> dict[str, int]:
+    """1-based reading-order position of every unit, for "chunk 7" labels."""
+    idx = _index(job_id)
+    return {u["id"]: i for i, u in enumerate(idx.units, start=1)} if idx else {}
+
+
+def preview(unit: dict, query: str, rows: int = 4, chars: int = 420) -> dict:
+    """The part of a unit worth showing for ``query``.
+
+    Row groups give their header plus the best-matching rows (a hit on row 39
+    is useless if the preview shows rows 1-3); prose gives the passage around
+    the first matched word.
+    """
+    content = unit.get("content", "")
+    terms = set(tokenize(query))
+    if (unit.get("metadata") or {}).get("element_kind") == "row_group":
+        lines = [ln.strip().strip("|").split("|") for ln in content.split("\n") if ln.strip()]
+        table = [[c.strip() for c in ln] for ln in lines]
+        body = [r for r in table[1:] if any(c.strip("-: ") for c in r)]
+        score = [len(terms & set(tokenize(" ".join(r)))) for r in body]
+        pool = [i for i in range(len(body)) if score[i]] or list(range(len(body)))
+        best = sorted(sorted(pool, key=lambda i: -score[i])[:rows])
+        if table:
+            return {"header": table[0], "rows": [body[i] for i in best], "total": len(body)}
+    low = content.lower()
+    found = [i for t in terms if len(t) > 2 and (i := low.find(t)) >= 0]
+    start = max(0, min(found) - 120) if found else 0
+    if start:
+        start = content.find(" ", start) + 1
+    text = content[start : start + chars].strip()
+    return {"text": ("… " if start else "") + text + (" …" if start + chars < len(content) else "")}
+
+
 def embedding_available() -> bool:
     """Whether the dense model can be loaded at all (search works without it)."""
     from ..semantic import available  # noqa: PLC0415
