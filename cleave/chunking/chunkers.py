@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from ..completeness import enrich_context_completeness
 from ..graph import ContextGraph
 from ..ingest.document import IngestResult
 from ..markdown import body_rows, header_md, row_md
@@ -27,6 +26,7 @@ from ..models import (
     Temporal,
     count_tokens,
 )
+from .completeness import enrich_context_completeness
 from .conversational import classify_conversational_elements
 from .router import (
     MAX_TOKENS,

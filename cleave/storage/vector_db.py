@@ -56,8 +56,6 @@ class VectorDB:
 
         # If embeddings aren't supplied, attempt to compute via sentence_transformers
         if embeddings is None:
-            # The one shared embedder (cleave.semantic) — this used to load a
-            # second private copy of the same model.
             from ..semantic import embed
 
             embs = embed([u.embed_text() for u in units])
@@ -73,9 +71,8 @@ class VectorDB:
         for _i, (unit, vec) in enumerate(zip(units, embeddings)):
             points.append(
                 {
-                    # Stable across processes (``hash()`` is salted per run, so
-                    # re-indexing used to duplicate every point) and unique
-                    # across jobs, whose unit ids all start at f0_ku_0000.
+                    # Stable across runs, and unique across jobs: unit ids
+                    # restart at f0_ku_0000 in each one.
                     "id": str(
                         uuid.uuid5(
                             uuid.NAMESPACE_URL,

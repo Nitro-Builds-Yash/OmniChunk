@@ -1,10 +1,5 @@
 """Access control and abuse limits for the HTTP surface.
 
-Two problems, one module. The app used to be reachable through an ngrok tunnel
-with no authentication at all, so anyone holding the URL could upload files,
-read every job's artifacts and spend the install's LLM quota. And nothing
-bounded how fast one client could submit jobs.
-
 * ``CLEAVE_API_KEY`` — when set, every route except ``/health`` and
   ``/static`` needs it, as an ``X-API-Key`` header, an ``Authorization: Bearer``
   token, or the password of HTTP Basic auth (so a browser gets a native login
@@ -41,12 +36,12 @@ from ..config import settings
 #: page itself needs.
 PUBLIC_PREFIXES = ("/health", "/static/", "/favicon.svg")
 
-#: The UI's inline scripts and styles are allowed; nothing loads from any
-#: other origin (fonts and CSS are bundled under /static).
+#: Everything loads from /static. Inline styles are needed for progress bars
+#: and the cut map; inline scripts are not allowed.
 CSP = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline'",
+        "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self'",
         "img-src 'self' data:",

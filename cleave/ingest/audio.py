@@ -120,7 +120,7 @@ def ingest_audio(path: str | Path) -> IngestResult:
             )
         )
 
-    from ..cleaning import clean_elements  # noqa: PLC0415
+    from .cleaning import clean_elements  # noqa: PLC0415
 
     report = clean_elements(elements)
     elements = [e for e in elements if e.text]

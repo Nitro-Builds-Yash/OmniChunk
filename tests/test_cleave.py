@@ -311,7 +311,7 @@ def test_contract_rejects_an_unknown_version(tmp_path):
 
 
 def test_citation_markers_are_removed():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, counts = clean_text("Docling is best 【 58†L23-L31 】 for parsing.")
     assert "†" not in out and "【" not in out
@@ -320,7 +320,7 @@ def test_citation_markers_are_removed():
 
 
 def test_citation_split_across_cells_leaves_nothing_behind():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, _ = clean_text("layout+OCR 【 1 L314 】 | Output Format")
     assert "【" not in out and "】" not in out
@@ -329,7 +329,7 @@ def test_citation_split_across_cells_leaves_nothing_behind():
 def test_paired_cjk_brackets_survive():
     """The rule keys on the digits-dagger shape, not the bracket, so real
     quotation brackets are not collateral damage."""
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     text = "The chapter 【重要な文書】 explains it."
     out, counts = clean_text(text)
@@ -338,14 +338,14 @@ def test_paired_cjk_brackets_survive():
 
 
 def test_footnote_daggers_in_prose_survive():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, _ = clean_text("Aidan N. Gomez ∗ † University of Toronto")
     assert "†" in out
 
 
 def test_hyphenated_line_breaks_are_rejoined():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, counts = clean_text("document inges-\ntion is hard")
     assert "ingestion" in out
@@ -353,21 +353,21 @@ def test_hyphenated_line_breaks_are_rejoined():
 
 
 def test_real_hyphenated_compound_is_not_joined():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, _ = clean_text("a state-\nOf-the-art result")  # next line capitalised
     assert "state-" in out
 
 
 def test_ligatures_are_expanded():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, _ = clean_text("the ﬁnal ﬂow")
     assert "final" in out and "flow" in out
 
 
 def test_extraction_spacing_is_repaired():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     out, counts = clean_text("parsing and ingestion , Docling is  best .")
     assert "ingestion, Docling" in out
@@ -378,7 +378,7 @@ def test_extraction_spacing_is_repaired():
 def test_cleaning_never_changes_meaning():
     """Guards the line between repairing extraction damage and destroying
     information: case, stopwords and sentence punctuation must survive."""
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     text = "The Model Was NOT trained on the North region's data."
     out, _ = clean_text(text)
@@ -386,7 +386,7 @@ def test_cleaning_never_changes_meaning():
 
 
 def test_code_elements_keep_their_spacing():
-    from cleave.cleaning import clean_text
+    from cleave.ingest.cleaning import clean_text
 
     code = "def f():\n    return    1"
     out, _ = clean_text(code, verbatim=True)

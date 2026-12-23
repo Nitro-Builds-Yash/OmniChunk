@@ -1,10 +1,5 @@
 """Hybrid retrieval over knowledge units: BM25 + vectors, fused, graph-expanded.
 
-Vector-only search had three weaknesses. It missed exact tokens embeddings
-blur together (order ids like ``SO-10042``, section numbers, product codes); it
-returned nothing at all when the embedding model could not load; and it
-ignored the context graph Cleave spends most of its effort building.
-
 The ranking here is:
 
 1. **BM25** over ``embed_text`` (heading path + content) — always available,

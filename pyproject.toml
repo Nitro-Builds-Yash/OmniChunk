@@ -93,7 +93,7 @@ ignore = [
 # FastAPI declares body/query params as call defaults: File(...), Form(...).
 "cleave/web/routes_api.py" = ["B008"]
 # The regex must contain the literal invisible characters it matches.
-"cleave/cleaning.py" = ["PLE2515"]
+"cleave/ingest/cleaning.py" = ["PLE2515"]
 # Lazy module-level singletons, each guarded or idempotent by design.
 "cleave/ingest/document.py" = ["PLW0603"]
 "cleave/logging_setup.py" = ["PLW0603"]

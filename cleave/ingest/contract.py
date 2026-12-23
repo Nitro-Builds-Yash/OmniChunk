@@ -66,7 +66,7 @@ def load_contract(path: str | Path) -> tuple[IngestResult | None, list[Knowledge
     if not elements:
         raise ValueError("contract file contains neither 'units' nor 'elements'")
 
-    from ..cleaning import clean_elements  # noqa: PLC0415
+    from .cleaning import clean_elements  # noqa: PLC0415
 
     report = clean_elements(elements)
     log.info(

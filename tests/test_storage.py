@@ -56,3 +56,34 @@ def test_vector_db_offline_fallback():
     )
     inserted = vdb.insert_units([unit])
     assert inserted == 0
+
+
+def test_vector_ids_are_stable_and_differ_between_jobs(monkeypatch):
+    """Re-indexing a job must overwrite its points, not add new ones."""
+    sent = []
+
+    class FakeClient:
+        def put(self, url, json, timeout):
+            sent.append([p["id"] for p in json["points"]])
+            return type("R", (), {"status_code": 200})()
+
+    monkeypatch.setattr("cleave.storage.vector_db.client", FakeClient)
+    db = VectorDB()
+    monkeypatch.setattr(db, "is_available", lambda: True)
+    monkeypatch.setattr(db, "_ensure_collection", lambda dim: None)
+
+    def unit(source):
+        return KnowledgeUnit(
+            id="f0_ku_0000",
+            content="text",
+            modality=Modality.DOCUMENT,
+            context=Context(document_title="t"),
+            provenance=Provenance(source_uri=source),
+            decision=ChunkingDecision(strategy="structural", reason="test"),
+            token_count=1,
+        )
+
+    for source in ("a.pdf", "a.pdf", "b.pdf"):
+        assert db.insert_units([unit(source)], embeddings=[[0.1, 0.2]]) == 1
+    assert sent[0] == sent[1]
+    assert sent[0] != sent[2]

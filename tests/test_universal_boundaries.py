@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from cleave.chunking.boundaries import generate_candidates_for_region
 from cleave.chunking.chunkers import chunk
+from cleave.chunking.completeness import enrich_context_completeness, evaluate_context_completeness
 from cleave.chunking.conversational import classify_conversational_elements
-from cleave.completeness import enrich_context_completeness, evaluate_context_completeness
 from cleave.evaluation.scorecard import (
     boundary_coherence_score,
     chunk_size_variance,

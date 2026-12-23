@@ -68,7 +68,7 @@ def job_page(request: Request, job_id: str):
 
 @router.get("/jobs/{job_id}/status", response_class=HTMLResponse)
 def job_status(request: Request, job_id: str):
-    return templates.TemplateResponse(request, "_status.html", {"job": require_job(job_id)})
+    return templates.TemplateResponse(request, "partials/status.html", {"job": require_job(job_id)})
 
 
 @router.get("/jobs/{job_id}/results", response_class=HTMLResponse)
@@ -85,7 +85,7 @@ def job_results(request: Request, job_id: str):
     graph = json.loads(graph_path.read_text()) if graph_path.exists() else None
     return templates.TemplateResponse(
         request,
-        "_results.html",
+        "partials/results.html",
         {
             "job": job,
             "units": units,
@@ -111,12 +111,10 @@ async def query_job(request: Request, job_id: str):
         raise HTTPException(404, "no results to search")
     # Embedding is model inference: off the event loop, or every other
     # connection — including the status poller — stalls for its duration.
-    # BM25 always runs, so a missing embedding model degrades ranking quality
-    # instead of returning a 503 as the vector-only search did.
     hits = await run_in_threadpool(search.search_jobs, [job_id], q, 8)
     return templates.TemplateResponse(
         request,
-        "_query.html",
+        "partials/query.html",
         {
             "q": q,
             "hits": [(h, search.preview(h.unit, q)) for h in hits],

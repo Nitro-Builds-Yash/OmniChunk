@@ -17,20 +17,7 @@
       <a href="/#upload" class="btn btn-line">Start a new job</a>
     </div>
     <p id="retry-msg" class="mt-3 text-[14px] paper-quiet" aria-live="polite"></p>
-    <script>
-    (() => {
-      const b = document.getElementById('retry-btn');
-      b.addEventListener('click', async () => {
-        b.disabled = true; b.textContent = 'Retrying…';
-        const r = await fetch(`/api/jobs/${b.dataset.job}/retry`, { method: 'POST' });
-        if (r.ok) { location.reload(); return; }
-        const body = await r.json().catch(() => ({}));
-        document.getElementById('retry-msg').textContent = body.detail || 'The job could not be retried.';
-        b.disabled = false; b.textContent = 'Retry this job';
-      });
-    })();
-    </script>
-  </div>
+      </div>
 
   {% elif job.status == "done" %}
   <div hx-get="/jobs/{{ job.id }}/results" hx-trigger="load" hx-swap="outerHTML">

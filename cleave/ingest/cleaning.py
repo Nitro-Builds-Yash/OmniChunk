@@ -26,7 +26,7 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
-from .markdown import table_markdown as _table_markdown
+from ..markdown import table_markdown as _table_markdown
 
 #: Reference markers left by tools that annotate sources, e.g. 【32†L355-L364】.
 #: Brackets are optional because a marker that straddled a table-cell boundary

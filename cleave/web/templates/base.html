@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}OmniChunk{% endblock %}</title>
+<meta name="description" content="OmniChunk splits documents, spreadsheets and recordings into retrieval-ready chunks, and shows why every cut was made.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/tailwind.css">
+<link rel="stylesheet" href="/static/css/app.css">
+<script src="/static/js/htmx.min.js" defer></script>
+{% block scripts %}{% endblock %}
+</head>
+<body>
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:text-[color:var(--ink)] focus:px-3 focus:py-2">Skip to content</a>
+
+<div class="scene" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="mx-auto max-w-[1320px] pl-6 pr-3 sm:pl-8 sm:pr-5 h-14 flex items-center gap-4">
+    <a href="/" class="wordmark text-[22px] text-[color:var(--ink)] no-underline">OmniChunk</a>
+    <nav class="ml-auto flex items-center sm:gap-1 text-[14px]" aria-label="Main">
+      <a class="nav-link" href="/#upload">New job</a>
+      <a class="nav-link" href="/#jobs">Jobs</a>
+      <a class="nav-link hidden sm:inline" href="/#evidence">Benchmark</a>
+      <a class="nav-link hidden sm:inline" href="/docs">API</a>
+      {% block nav_extra %}{% endblock %}
+    </nav>
+  </div>
+</header>
+
+<div id="main" tabindex="-1">
+{% block body %}{% endblock %}
+</div>
+
+<footer class="mx-auto max-w-[1360px] px-5 sm:px-8 py-10 text-[13px] on-mat-quiet flex flex-wrap gap-x-6 gap-y-2">
+  <span>OmniChunk splits along the grain of a document and records every cut.</span>
+  <a class="underline underline-offset-4 hover:decoration-2" href="https://github.com/Nitro-Builds-Yash/OmniChunk" rel="noopener">Source on GitHub</a>
+  <a class="underline underline-offset-4 hover:decoration-2" href="/health">Status</a>
+</footer>
+</body>
+</html>

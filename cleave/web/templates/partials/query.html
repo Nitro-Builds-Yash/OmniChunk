@@ -46,29 +46,4 @@
     <p class="mt-1 text-[14px] paper-quiet">Try fewer words, or an exact value from the document such as a name, an ID or a heading.</p>
   </div>
   {% endif %}
-  <script>
-  (() => {
-    // Highlight the query's words inside text nodes only: content stays text.
-    const box = document.getElementById('query-results');
-    const words = (box.dataset.q || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}._-]*/gu) || [];
-    const terms = [...new Set(words.filter((w) => w.length > 1))];
-    if (!terms.length) return;
-    const re = new RegExp('(' + terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'giu');
-    box.querySelectorAll('.hl').forEach((el) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      const nodes = [];
-      while (walker.nextNode()) nodes.push(walker.currentNode);
-      nodes.forEach((node) => {
-        const parts = node.nodeValue.split(re);
-        if (parts.length < 2) return;
-        const frag = document.createDocumentFragment();
-        parts.forEach((part, i) => {
-          if (i % 2) { const m = document.createElement('mark'); m.textContent = part; frag.appendChild(m); }
-          else if (part) frag.appendChild(document.createTextNode(part));
-        });
-        node.replaceWith(frag);
-      });
-    });
-  })();
-  </script>
-</div>
+  </div>

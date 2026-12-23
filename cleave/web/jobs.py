@@ -1,12 +1,8 @@
 """The job registry: what a job is, where it lives on disk, and how it comes back.
 
-A module-level dict is the hot cache; a small SQLite file beside the job
-directories is the record. Before it existed, a restart silently lost every
-queued or running job, and nothing bounded how many ran at once — ten uploads
-meant ten Docling parses fighting for the same cores. Now job state survives a
-restart (interrupted jobs come back as retryable errors, never as fake
-"running" ones), and ``submit`` admits at most ``CLEAVE_MAX_CONCURRENT_JOBS``
-into the pipeline while the rest wait as ``queued``.
+JOBS is the in-memory view; data/jobs.sqlite3 is the record that survives a
+restart. Jobs interrupted by one come back as retryable errors. ``submit`` runs
+at most ``CLEAVE_MAX_CONCURRENT_JOBS`` at a time and leaves the rest queued.
 """
 
 from __future__ import annotations
@@ -117,9 +113,7 @@ def _db_path() -> Path:
 def _db() -> Iterator[sqlite3.Connection]:
     """A connection that commits on success and is always closed.
 
-    ``with sqlite3.connect(...)`` only scopes the transaction; it never closes
-    the connection, so every progress update used to leak one (Python 3.13+
-    warns about it, and on Windows an open handle keeps the file locked).
+    ``with sqlite3.connect(...)`` only scopes the transaction and never closes.
     """
     DATA.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(_db_path(), timeout=5.0)

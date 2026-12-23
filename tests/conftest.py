@@ -14,11 +14,12 @@ test therefore starts from a scrubbed environment with the provider forced off.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
-from cleave import config, http
+from cleave import config, http, semantic
 from cleave.web import jobs as jobs_mod
 from cleave.web import search as search_mod
 from cleave.web import security as security_mod
@@ -96,3 +97,23 @@ def client(tmp_data_dir: Path):
 
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def no_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run without embedding or re-ranking models."""
+    monkeypatch.setattr(semantic, "embed", lambda texts: None)
+    monkeypatch.setattr(semantic, "rerank", lambda query, texts: None)
+
+
+@pytest.fixture
+def write_units(tmp_data_dir: Path):
+    """Register a finished job holding the given units."""
+
+    def write(job_id: str, units: list[dict]) -> None:
+        job = jobs_mod.Job(id=job_id, filename="t", status="done")
+        job.dir.mkdir(parents=True, exist_ok=True)
+        (job.dir / "units.json").write_text(json.dumps(units))
+        jobs_mod.JOBS[job_id] = job
+
+    return write

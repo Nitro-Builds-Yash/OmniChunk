@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ job.filename }}: OmniChunk{% endblock %}
 
+{% block scripts %}
+<script src="/static/js/job.js" defer></script>
+{% endblock %}
+
 {% block body %}
 <main class="mx-auto max-w-[1360px] px-5 sm:px-8 pt-10 pb-6">
-  {% include "_status.html" %}
+  {% include "partials/status.html" %}
 </main>
 {% endblock %}

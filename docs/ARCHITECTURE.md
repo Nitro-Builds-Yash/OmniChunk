@@ -108,7 +108,7 @@ scalable, which is a better answer than a monolith would have given anyway.
 of two levels: elements (Cleave then does graph, routing and chunking) or finished knowledge
 units (rendered as-is). IDs are prefixed on import so two workers can never collide.
 
-### 3.2 Cleaning — `cleaning.py`
+### 3.2 Cleaning — `ingest/cleaning.py`
 
 Extraction leaves debris, and it is not free. The sample report arrives carrying 203
 reference markers like `【32†L355-L364】` — roughly 1,200 tokens that mean nothing outside

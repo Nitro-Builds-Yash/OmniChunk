@@ -10,8 +10,8 @@ import logging
 import re
 from dataclasses import dataclass, field
 
-from .graph import ContextGraph
-from .models import KnowledgeUnit, Modality, RelationType
+from ..graph import ContextGraph
+from ..models import KnowledgeUnit, Modality, RelationType
 
 log = logging.getLogger(__name__)
 
