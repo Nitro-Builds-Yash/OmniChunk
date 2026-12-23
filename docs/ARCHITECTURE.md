@@ -527,7 +527,7 @@ native extension pays off. Docling parsing (already native) and model inference
    so scores match bit for bit and rankings, including ties, are the same.
    MinHash uses FNV-1a shingle hashes and splitmix64 permutations, which are
    simple to implement identically in both languages.
-3. *GIL released.* Every heavy call runs inside `py.allow_threads`, and batch
+3. *GIL released.* Every heavy call runs inside `py.detach`, and batch
    operations use rayon, so FastAPI's threadpool and the job workers run
    concurrently with searches.
 4. *abi3.* One wheel per platform covers every CPython ≥ 3.12.

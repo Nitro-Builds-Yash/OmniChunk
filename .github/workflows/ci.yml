@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [master, main]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -12,14 +12,14 @@ jobs:
       # No provider probe reaches the network, and no paid call can be made.
       CLEAVE_LLM: none
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
       - run: uv python install 3.12
       - run: uv sync --all-groups
       - name: cache models (Docling, RapidOCR, MiniLM, tiktoken)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/huggingface
@@ -39,7 +39,7 @@ jobs:
           TIKTOKEN_CACHE_DIR: /home/runner/.cache/tiktoken
       - name: retrieval benchmark
         run: uv run cleave eval-retrieval benchmarks/qa_fixtures.jsonl -o retrieval_scorecard.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: retrieval-scorecard
           path: retrieval_scorecard.json
@@ -49,7 +49,7 @@ jobs:
     env:
       CLEAVE_LLM: none
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -62,7 +62,7 @@ jobs:
         run: cargo clippy --manifest-path rust/cleave_core/Cargo.toml --all-targets -- -D warnings
       - name: cargo test
         run: cargo test --manifest-path rust/cleave_core/Cargo.toml --no-default-features
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
       - run: uv python install 3.12
