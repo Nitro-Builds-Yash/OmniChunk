@@ -156,7 +156,16 @@ submissions are rate-limited per client (`CLEAVE_RATE_LIMIT_PER_MIN`), at most
 `CLEAVE_MAX_CONCURRENT_JOBS` run at once, and job state lives in
 `data/jobs.sqlite3` — jobs interrupted by a restart come back as retryable
 errors (`POST /api/jobs/{id}/retry`). `scripts/run_app_ngrok.py` refuses to open a
-tunnel unless both `NGROK_AUTHTOKEN` and `CLEAVE_API_KEY` are set.
+tunnel unless both `NGROK_AUTHTOKEN` and `CLEAVE_API_KEY` are set (in `.env` or the
+environment).
+
+In the browser, state-changing requests from other sites are refused (browsers resend
+Basic credentials cross-site), every page carries a Content-Security-Policy that only
+runs scripts served by Cleave, and the UI loads no third-party scripts: Tailwind is
+compiled to `cleave/static/tailwind.css` (rebuild with `scripts/build_css.sh` after
+changing template classes; Node is needed only for that). Docling is limited to the
+input formats Cleave routes to it. CI pins every action to a commit and runs with a
+read-only token.
 
 Upload a PDF/DOCX/MD, a CSV/XLSX, or an audio file (the latter needs the STT worker, see
 below). Inspect the routing decision, the units, and each unit's receipt.
@@ -239,7 +248,7 @@ OmniChunk/
 ├── tests/                     pytest suite and fixtures
 ├── benchmarks/                retrieval QA set, Python-vs-Rust speed benchmark
 ├── docs/                      user guide, architecture, worker contract, problem statement
-├── scripts/                   ngrok launcher (Windows .bat + Python)
+├── scripts/                   ngrok launcher (Windows .bat + Python), Tailwind CSS build
 ├── data/                      runtime output; only the published scorecard.json is tracked
 └── Dockerfile · docker-compose.yml · pyproject.toml
 ```

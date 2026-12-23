@@ -66,7 +66,22 @@ def _get_converter():
         pipeline = PdfPipelineOptions()
         pipeline.accelerator_options = AcceleratorOptions(num_threads=10)
         _converter = DocumentConverter(
-            format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline)}
+            # Only the formats Cleave routes here. Docling enables every
+            # backend by default, including JATS/USPTO XML, METS-GBS and
+            # DoclingDocument JSON, which Cleave never needs and which carry
+            # most of Docling's 2026 security advisories.
+            allowed_formats=[
+                InputFormat.PDF,
+                InputFormat.DOCX,
+                InputFormat.PPTX,
+                InputFormat.XLSX,
+                InputFormat.CSV,
+                InputFormat.HTML,
+                InputFormat.MD,
+                InputFormat.ASCIIDOC,
+                InputFormat.IMAGE,
+            ],
+            format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline)},
         )
     return _converter
 

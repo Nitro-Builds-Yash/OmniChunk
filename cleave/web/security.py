@@ -12,6 +12,13 @@ bounded how fast one client could submit jobs.
   the zero-config local experience.
 * ``CLEAVE_RATE_LIMIT_PER_MIN`` — a per-client sliding window on job creation,
   the one route that costs real CPU and possibly money.
+* Cross-site request forgery: browsers resend HTTP Basic credentials (and
+  reach localhost) on cross-site form posts, so any page the user visits
+  could submit jobs. State-changing requests that a browser marks as coming
+  from another origin are refused. API clients (curl, scripts) send no
+  ``Origin`` and are unaffected.
+* Security headers on every response, including a Content-Security-Policy
+  that only lets pages run scripts served by Cleave itself.
 """
 
 from __future__ import annotations
@@ -22,6 +29,7 @@ import hmac
 import threading
 import time
 from collections import defaultdict, deque
+from urllib.parse import urlsplit
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
@@ -32,6 +40,43 @@ from ..config import settings
 #: Reachable without a key: liveness probes and the static assets the login
 #: page itself needs.
 PUBLIC_PREFIXES = ("/health", "/static/", "/favicon.svg")
+
+#: The UI's inline scripts and styles are allowed; scripts from any other
+#: origin are not. Fonts come from Google Fonts.
+CSP = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+#: FastAPI's interactive docs load Swagger UI from a CDN; they keep the other
+#: headers but not the script policy.
+CSP_EXEMPT = ("/docs", "/redoc", "/openapi.json")
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+}
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _cross_site(request: Request) -> bool:
+    """True when a browser says this request comes from another origin."""
+    origin = request.headers.get("origin")
+    if origin is not None:
+        if origin == "null":  # sandboxed frames, file:// pages
+            return True
+        return urlsplit(origin).netloc.lower() != request.headers.get("host", "").lower()
+    return request.headers.get("sec-fetch-site") == "cross-site"
+
 
 #: Routes counted against the submission rate limit.
 RATE_LIMITED = (("POST", "/api/jobs"), ("POST", "/api/jobs/"))
@@ -87,8 +132,19 @@ submissions = _SlidingWindow()
 
 class SecurityMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        response = await self._guard(request, call_next)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if not request.url.path.startswith(CSP_EXEMPT):
+            response.headers.setdefault("Content-Security-Policy", CSP)
+        return response
+
+    async def _guard(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         cfg = settings()
         path = request.url.path
+
+        if request.method in UNSAFE_METHODS and _cross_site(request):
+            return JSONResponse({"detail": "cross-site request refused"}, status_code=403)
 
         if cfg.api_key and not path.startswith(PUBLIC_PREFIXES):
             presented = _presented_key(request)

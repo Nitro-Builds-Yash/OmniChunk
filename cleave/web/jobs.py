@@ -11,12 +11,13 @@ into the pipeline while the rest wait as ``queued``.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -112,15 +113,26 @@ def _db_path() -> Path:
     return DATA.parent / "jobs.sqlite3"
 
 
-def _connect() -> sqlite3.Connection:
+@contextlib.contextmanager
+def _db() -> Iterator[sqlite3.Connection]:
+    """A connection that commits on success and is always closed.
+
+    ``with sqlite3.connect(...)`` only scopes the transaction; it never closes
+    the connection, so every progress update used to leak one (Python 3.13+
+    warns about it, and on Windows an open handle keeps the file locked).
+    """
     DATA.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(_db_path(), timeout=5.0)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, filename TEXT, filenames TEXT,"
-        " status TEXT, progress INTEGER, message TEXT, error TEXT, created REAL,"
-        " elapsed_s REAL, use_llm INTEGER)"
-    )
-    return conn
+    try:
+        with conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, filename TEXT,"
+                " filenames TEXT, status TEXT, progress INTEGER, message TEXT, error TEXT,"
+                " created REAL, elapsed_s REAL, use_llm INTEGER)"
+            )
+            yield conn
+    finally:
+        conn.close()
 
 
 def save(job: Job) -> None:
@@ -129,7 +141,7 @@ def save(job: Job) -> None:
     row["filenames"] = json.dumps(row["filenames"])
     row["use_llm"] = int(row["use_llm"])
     try:
-        with _DB_LOCK, _connect() as conn:
+        with _DB_LOCK, _db() as conn:
             conn.execute(
                 f"INSERT OR REPLACE INTO jobs ({', '.join(_COLUMNS)}) "  # noqa: S608 — fixed column list
                 f"VALUES ({', '.join('?' * len(_COLUMNS))})",
@@ -143,7 +155,7 @@ def _load_saved() -> list[Job]:
     if not _db_path().exists():
         return []
     try:
-        with _DB_LOCK, _connect() as conn:
+        with _DB_LOCK, _db() as conn:
             rows = conn.execute(f"SELECT {', '.join(_COLUMNS)} FROM jobs").fetchall()  # noqa: S608
     except sqlite3.Error as exc:
         log.warning("job registry unreadable (%s); falling back to artifacts", exc)
