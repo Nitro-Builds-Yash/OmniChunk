@@ -22,20 +22,20 @@
     font-weight: 200 900; font-display: swap;
   }
 
-  /* ── Tokens: a self-healing cutting mat, paper, ink, a ruler-yellow cut line ── */
+  /* ── Tokens: a self-healing cutting mat, paper, ink, a coral cut line ── */
   :root {
-    --mat:        #2E5D4B;
-    --mat-deep:   #23493A;
-    --mat-text:   #E4EFE9;
-    --mat-quiet:  #B7D0C4;
-    --mat-line:   rgba(228, 239, 233, 0.07);
-    --mat-major:  rgba(228, 239, 233, 0.14);
+    --mat:        #2A4B8D;
+    --mat-deep:   #1D3769;
+    --mat-text:   #EAF0FC;
+    --mat-quiet:  #C0CFEE;
+    --mat-line:   rgba(234, 240, 252, 0.07);
+    --mat-major:  rgba(234, 240, 252, 0.14);
     --paper:      #FFFFFF;
-    --paper-alt:  #F5F6F4;
-    --edge:       #D9DDD8;
+    --paper-alt:  #F3F6FB;
+    --edge:       #D6DCE8;
     --ink:        #1A2233;
-    --pencil:     #5C6670;
-    --signal:     #F2C230;
+    --pencil:     #59647A;
+    --signal:     #FF9A76;
     --error:      #B9382A;
     --sans:  "Archivo", ui-sans-serif, system-ui, sans-serif;
     --serif: "Source Serif", Georgia, "Times New Roman", serif;
@@ -125,7 +125,7 @@
   /* ── Cut map: every chunk at its true size ── */
   .cutmap { display: flex; gap: 2px; height: 34px; }
   .cutmap a { flex: 1 1 0; min-width: 3px; background: var(--paper); border-radius: 1px; }
-  .cutmap a:nth-child(5n) { background: #DDE7E1; }
+  .cutmap a:nth-child(5n) { background: #D5DFF3; }
   .cutmap a:hover, .cutmap a.is-here { background: var(--signal); }
 
   /* ── Buttons ── */
@@ -179,7 +179,7 @@
   .grid-table { border-collapse: collapse; font-family: var(--mono); font-size: 12px; width: max-content; min-width: 100%; }
   .grid-table th { position: sticky; top: 0; background: var(--paper-alt); text-align: left; font-weight: 600; color: var(--ink); }
   .grid-table th, .grid-table td { padding: .3rem .65rem; border-bottom: 1px solid var(--edge); white-space: nowrap; }
-  .grid-table tr:nth-child(even) td { background: #FAFBFA; }
+  .grid-table tr:nth-child(even) td { background: #F9FBFE; }
 
   /* Tabs: folder tabs on the edge of the mat */
   .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
@@ -190,7 +190,7 @@
   .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
   .tab .count { font-weight: 500; opacity: .7; margin-left: .25rem; }
 
-  mark { background: #FBE7A1; color: inherit; padding: 0 .1em; border-radius: 2px; }
+  mark { background: #FFD8C9; color: inherit; padding: 0 .1em; border-radius: 2px; }
 
   .pill {
     display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--edge); border-radius: 999px;
@@ -198,7 +198,7 @@
   }
   .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
 
-  /* Focus: ink ring with a yellow halo reads on both paper and mat. */
+  /* Focus: ink ring with a coral halo reads on both paper and mat. */
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--signal); border-radius: 3px; }
 
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
